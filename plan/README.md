@@ -1,8 +1,26 @@
 # Solas implementation plan
 
-Start with [M0](M0.md). Each milestone adds a working slice of the interpreter. M0 tests the tooling. M1 through M12 build on the previous milestone.
+Each milestone adds a working slice of the interpreter. M0 tests the tooling. M1 through M12 build on the previous milestone.
 
 The [design guide](../design/README.md) defines Solas. This plan proposes implementation work and tests. Examples are targets, not verified programs. A design question needs a decision before its answer becomes a test expectation.
+
+## Milestone checklist
+
+- [x] [M0 · Prototype](M0.md)
+- [ ] [M1 · Expressions](M1.md)
+- [ ] [M2 · Bindings](M2.md)
+- [ ] [M3 · Functions and control flow](M3.md)
+- [ ] [M4 · User-defined types](M4.md)
+- [ ] [M5 · Variants and matching](M5.md)
+- [ ] [M6 · Absence and failure](M6.md)
+- [ ] [M7 · First-class functions](M7.md)
+- [ ] [M8 · Generics and collections](M8.md)
+- [ ] [M9 · Dot syntax and overloads](M9.md)
+- [ ] [M10 · Traits](M10.md)
+- [ ] [M11 · Iteration](M11.md)
+- [ ] [M12 · Modules and standard library](M12.md)
+
+## Demonstrations and design questions
 
 | Milestone | Demonstration | Questions to review |
 |---|---|---|

@@ -164,7 +164,7 @@ The [design goals](README.md#design-goals) describe the intended runtime. The gu
 - **M1. Names and visibility.** What defines a module or package? How do imports, aliases, qualification and visibility work for types, fields, functions and implementations?
 - **M2. Module initialization.** Can modules define shared immutable bindings such as a named tuple of defaults? When do their initializers run?
 - **M3. Entry point.** Which signatures can `main` use? How does an unhandled failure from `main` affect diagnostics and the process exit status?
-- **M4. First release.** Which features belong in the first interpreter? What file extension, project layout and commands support standalone files and projects?
+- **M4. First release.** Which features belong in the first interpreter? What project layout and commands support standalone files and projects?
 
 ## Deferred topics
 

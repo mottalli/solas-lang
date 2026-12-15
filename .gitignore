@@ -1,1 +1,6 @@
 .DS_Store
+_opam
+_build
+example.sol
+PRODUCT.md
+.impeccable/

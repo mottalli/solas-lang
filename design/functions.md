@@ -4,6 +4,8 @@
 
 ## Signatures and calls
 
+`fn` declares a named function. In a [trait](traits.md#explicit-conformance), `fn` can specify a required signature without a body. A function definition supplies the implementation.
+
 Named functions declare parameter and result types. An omitted result means `Unit`. It does not request inference. `-> !` means `-> Unit!`.
 
 ```solas
@@ -31,6 +33,13 @@ applyTwice(5) { _ * 2 }
 ```
 
 ## Lambdas
+
+A lambda is an anonymous function expression. Named functions and lambdas share the same execution rules. With matching signatures, they are interchangeable as function values.
+
+```solas
+let fromName: (Int, Int) -> Int = add
+let fromLambda: (Int, Int) -> Int = { (x: Int, y: Int) -> Int => x + y }
+```
 
 `->` introduces a result type. `=>` starts a lambda body. The compiler can infer lambda result types and use context to infer parameter types.
 

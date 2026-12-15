@@ -2,6 +2,8 @@
 
 This guide records the current design for Solas. It describes the language we want to build, not the features of a released interpreter.
 
+Solas source files use the `.sol` extension, as in `example.sol`.
+
 ```solas
 type User = (name: String, age: Int)
 
@@ -32,11 +34,13 @@ fn main() {
 
 ## Design goals
 
+Solas should feel as quick to run as an interpreted language while retaining static type safety. Use Go as a benchmark for simple grammar and fast parsing. When introducing a new construct, prioritize syntax that is easy and quick to parse.
+
 Every expression has a static type. Infer types where the rules permit it. Report an error if the compiler cannot determine a type.
 
 Keep functions easy to pass, compose and return. Make failure visible at the point where code needs a successful value. Use garbage collection for memory management.
 
-The first implementation can interpret code directly. Running Solas must not require a separate virtual machine.
+The [first Solas interpreter](../plan/M0.md) uses OCaml. Running Solas must not require a separate virtual machine.
 
 ## How to revise this guide
 

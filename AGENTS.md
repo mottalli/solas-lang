@@ -16,6 +16,13 @@ The [session transcript](solas-session.md) contains earlier proposals, rejected 
 - Check how a proposal interacts with existing rules. For example, an error handler and a lambda can look similar but give `return` different targets.
 - Keep replies focused on the current question. Revisit settled choices when the user asks or a new conflict warrants it.
 
+## Write readable, maintainable code
+
+- Treat readability and maintainability as requirements for both proposed code and implementations.
+- Choose descriptive variable and type names that explain what each value represents.
+- In implementation code and examples, explicitly annotate variable types, function and method parameter types, and return types, even when the compiler can infer them. Type annotations are optional in test files.
+- Introduce named types when they clarify a concept, group related data or distinguish values that are easy to confuse.
+
 ## Record decisions as we go
 
 The user makes the design decisions. A suggestion, an unanswered question or an example from an agent does not establish a rule.
