@@ -105,11 +105,11 @@ Is `e` an error instance or `Type<DivisionByZero>`? Is `fail` special here? How 
 
 - **T1. Assignment and mutation.** After `let b = a`, does a field update through `b` affect `a`? Which fields and collections permit mutation through a `let` binding?
 - **T2. Capture.** Does a closure capture a `var` by value or share its binding? A bound reference evaluates its receiver once. Does it retain a copy or a reference?
-- **T3. Built-in operations.** Do new types get equality, hashing, ordering, formatting or copying automatically? Can traits supply operators? Which operations can a wrapper reuse from its underlying type?
+- **T3. Built-in operations.** Do new types get equality, hashing, ordering, formatting or copying automatically? Which operators besides `+` can traits supply? Which operations can a wrapper reuse from its underlying type?
 - **T4. Constructor access.** Given `let t = User`, can `t(name:, age:)` construct a `User`? Can a module hide a constructor or `.0` to protect a validated type?
 - **T5. Tuple identity.** Does field order affect anonymous named tuple compatibility? If `type alias Pair = (Int, Int)`, does `type P = Pair` expose two fields or wrap one tuple?
 - **T6. Maps.** Which non-string literals qualify as keys? Are interpolated strings literal keys? What equality and hashing rules apply to keys supplied through indexing?
-- **T7. Common types.** How do mixed numeric literals, collection elements and branch results acquire a common type? Are numeric conversions explicit? Is there a universal value type?
+- **T7. Common types.** How do collection elements and branch results acquire a common type under the [numeric conversion rules](types.md#numeric-conversions)? Is there a universal value type?
 - **T8. Collections and ranges.** Which collections are mutable by default? What does missing-key or out-of-bounds access produce? Which range spellings include the upper bound?
 - **T9. Defaults and updates.** When do constructor defaults run? Can they refer to earlier fields? How does code create a copy with one changed field?
 
@@ -170,6 +170,7 @@ The [design goals](README.md#design-goals) describe the intended runtime. The gu
 
 These features do not supply rules for current examples.
 
+- **T11. String ordering.** Revisit in M10. Should a comparison trait support string ordering? If so, how should it compare strings?
 - Named arguments for ordinary functions.
 - Public reflection over type values and custom string literal prefixes.
 - Purity and effect tracking, compile-time evaluation, annotations and macros.

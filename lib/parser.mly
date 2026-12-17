@@ -2,16 +2,18 @@
   open Ast
 %}
 
-%token <int> INT
-%token PLUS MINUS STAR
+%token <string> INT FLOAT
+%token PLUS MINUS STAR SLASH PERCENT
 %token LPAREN RPAREN
 %token EOF
 
 %left PLUS MINUS
-%left STAR
+%left STAR SLASH PERCENT
+%right UMINUS
 
-%start <Ast.expr> program
-%type <Ast.expr> expr
+%start <Ast.expression> program
+%type <Ast.expression> expr
+%type <Ast.binary_operator> binary_operator
 
 %%
 
@@ -19,8 +21,51 @@ program:
   | expression = expr EOF { expression }
 
 expr:
-  | number = INT                  { Int number }
-  | left = expr PLUS right = expr { Add (left, right) }
-  | left = expr MINUS right = expr { Subtract (left, right) }
-  | left = expr STAR right = expr { Multiply (left, right) }
-  | LPAREN expression = expr RPAREN { expression }
+  | number = INT {
+      {
+        kind = Int number;
+        span = Source.make_span $startpos $endpos;
+      }
+    }
+  | number = FLOAT {
+      {
+        kind = Float number;
+        span = Source.make_span $startpos $endpos;
+      }
+    }
+  | _operator = MINUS operand = expr %prec UMINUS {
+      {
+        kind = Unary {
+          operator = Negate;
+          operator_span = Source.make_span
+            $startpos(_operator) $endpos(_operator);
+          operand;
+        };
+        span = Source.make_span $startpos $endpos;
+      }
+    }
+  | left = expr operator = binary_operator right = expr {
+      {
+        kind = Binary {
+          operator;
+          operator_span = Source.make_span
+            $startpos(operator) $endpos(operator);
+          left;
+          right;
+        };
+        span = Source.make_span $startpos $endpos;
+      }
+    }
+  | LPAREN expression = expr RPAREN {
+      {
+        expression with
+        span = Source.make_span $startpos $endpos;
+      }
+    }
+
+%inline binary_operator:
+  | PLUS  { Add }
+  | MINUS { Subtract }
+  | STAR  { Multiply }
+  | SLASH { Divide }
+  | PERCENT { Remainder }

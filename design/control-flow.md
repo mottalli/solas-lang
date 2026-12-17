@@ -27,6 +27,45 @@ if not valid then return
 
 Only functions and lambdas introduce a new target for `return`, `fail`, `!` and `?`. Blocks and [error handlers](errors.md) keep the enclosing target.
 
+## Operator precedence
+
+Solas defines the operator symbols, precedence and associativity. Programs cannot introduce custom operators. Overloading an existing operator changes its behavior for a type, not its syntax.
+
+Higher rows bind more tightly. Parentheses override this order. Associativity determines how operators in the same row group.
+
+| Precedence | Operators | Associativity |
+|---|---|---|
+| 7 | Unary `-`, `not` | Right |
+| 6 | `*`, `/`, `%` | Left |
+| 5 | `+`, `-` | Left |
+| 4 | `<`, `<=`, `>`, `>=` | None |
+| 3 | `==`, `!=` | None |
+| 2 | `and` | Left |
+| 1 | `or` | Left |
+
+Solas rejects chained comparisons. Operators in a row marked **None** cannot chain without parentheses. Use `and` to combine two comparisons.
+
+```solas
+not a == b       // (not a) == b
+not (a == b)     // Negate the comparison
+1 < x < 3        // Error: chained comparisons
+1 < x and x < 3
+a == b != c      // Error: chained equality operators
+```
+
+## Boolean short-circuiting
+
+`and` and `or` are built-in control-flow operators. Traits cannot overload them. Both operands must have type `Bool`. Solas checks both operands before execution, even when it can skip the right operand.
+
+Evaluation starts on the left. If the left operand is `false`, `and` returns `false` immediately. If it is `true`, `or` returns `true` immediately. Otherwise, the right operand supplies the result.
+
+```solas
+false and (10 / 0 > 5)  // false, no panic
+true or (10 / 0 > 5)    // true, no panic
+false and 42            // Error: expected Bool, found Int
+true or "Hi"            // Error: expected Bool, found String
+```
+
 ## Loops
 
 ```solas

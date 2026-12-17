@@ -6,11 +6,18 @@ let run (filename : string) : int =
     Lexing.set_filename lexbuf filename;
 
     try
-      let expression : Ast.expr = Parser.program Lexer.token lexbuf in
-      let result : int = Interpreter.eval expression in
-      Printf.printf "AST: %s\n" (Ast.to_string expression);
-      Printf.printf "Result: %d\n" result;
-      0
+      let expression : Ast.expression = Parser.program Lexer.token lexbuf in
+      let result : (Value.value, Diagnostic.diagnostic) result =
+        Result.bind (Type_checker.check expression) Interpreter.eval
+      in
+      match result with
+      | Ok value ->
+          Printf.printf "AST: %s\n" (Ast.to_string expression);
+          Printf.printf "Result: %s\n" (Value.to_string value);
+          0
+      | Error diagnostic ->
+          Diagnostic.report diagnostic.span.start_position diagnostic.message;
+          1
     with
     | Lexer.Error message ->
         Diagnostic.report (Lexing.lexeme_start_p lexbuf) message;
@@ -28,11 +35,11 @@ let run (filename : string) : int =
 
 let () =
   match Sys.argv with
-  | [| _; filename |] ->
-      (try exit (run filename) with
-       | Sys_error message ->
-           prerr_endline message;
-           exit 1)
+  | [| _; filename |] -> (
+      try exit (run filename)
+      with Sys_error message ->
+        prerr_endline message;
+        exit 1)
   | _ ->
       prerr_endline "Usage: solas <filename>";
       exit 1

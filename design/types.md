@@ -29,6 +29,81 @@ println("Hello, {name}!")
 println("{{hello}}")  // Prints {hello}
 ```
 
+## Numeric types
+
+`Int` is a signed 64-bit integer. Its range is `-9223372036854775808` through `9223372036854775807`, inclusive.
+
+`Float` uses IEEE 754 double precision (binary64). Both numeric types have the same width on every platform.
+
+## String concatenation
+
+`String + String` joins the left string and the right string in that order. Both operands must be strings.
+
+```solas
+"Hello, " + "Ana"  // "Hello, Ana"
+"Age: " + 42       // Error: expected String, found Int
+```
+
+## String equality
+
+`==` and `!=` compare two `String` values and return `Bool`.
+
+**Deferred until M10:** String ordering with `<`, `<=`, `>` and `>=`.
+
+```solas
+"abc" == "abc"  // true
+"abc" != "xyz"  // true
+```
+
+## Numeric conversions
+
+Numeric conversions are explicit. An expected `Float` does not change an integer literal into a floating-point literal.
+
+```solas
+1 + 2.5                 // Error: cannot add Int and Float
+1.0 + 2.5               // Float: 3.5
+let amount: Float = 1   // Error: expected Float, found Int
+```
+
+## Integer overflow
+
+If an arithmetic result falls outside the range of `Int`, evaluation stops with a runtime panic. The result never wraps around. This rule also applies to negation and integer division.
+
+## Division
+
+`Int / Int` produces an `Int` and truncates toward zero. `Float / Float` produces a `Float`. Both operands must have the same type.
+
+Integer division by zero causes a runtime panic. It stops the program and does not produce a fallible value. An `else` fallback cannot catch a panic.
+
+Floating-point division by zero follows IEEE 754. A finite, nonzero numerator produces infinity, negative when the operand signs differ. Zero divided by zero produces NaN (not a number).
+
+```solas
+5 / 2       // 2
+-5 / 2      // -2
+5.0 / 2.0   // 2.5
+5 / 2.0     // Error: cannot divide Int by Float
+5 / 0       // Runtime panic: integer division by zero
+1.0 / 0.0   // Positive infinity
+-1.0 / 0.0  // Negative infinity
+1.0 / -0.0  // Negative infinity
+0.0 / 0.0   // NaN
+```
+
+## Integer remainder
+
+`%` takes two `Int` operands and returns an `Int`. A nonzero remainder has the sign of the dividend. A zero divisor causes a runtime panic.
+
+Whenever integer division succeeds, `a == (a / b) * b + (a % b)`.
+
+```solas
+7 % 3       // 1
+-7 % 3      // -1
+7 % -3      // 1
+-7 % -3     // -1
+7 % 0       // Runtime panic: remainder by zero
+7.0 % 3.0   // Error: expected Int operands
+```
+
 ## Nominal types and aliases
 
 `type` creates a new type with its own identity. `type alias` gives an existing type another name.

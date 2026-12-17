@@ -9,7 +9,7 @@
 Named functions declare parameter and result types. An omitted result means `Unit`. It does not request inference. `-> !` means `-> Unit!`.
 
 ```solas
-fn add(a: Int, b: Int) -> Int = a + b
+fn double(number: Int) -> Int = number * 2
 
 fn greet(name: String) {
     println("Hello, {name}!")
@@ -31,6 +31,22 @@ add(1, 2)
 add(a: 1, b: 2)         // Error: labels are for constructors
 applyTwice(5) { _ * 2 }
 ```
+
+## Native functions and operators
+
+Solas programs can call native functions by name, pass them as values and use [dot syntax](#dot-calls-and-references). The same rules apply to functions written in Solas.
+
+The standard library provides `add` for `Int`, `Float` and `String` pairs. These expressions call the same integer function:
+
+```solas
+1 + 2
+add(1, 2)
+1.add(2)
+```
+
+`+` selects the `add` function through the operands' [explicit `Add` implementation](traits.md#explicit-conformance). Defining a function named `add` alone permits ordinary and dot calls but does not enable `+`.
+
+[`and` and `or`](control-flow.md#boolean-short-circuiting) are control-flow operators. They can skip the right operand.
 
 ## Lambdas
 
@@ -69,7 +85,7 @@ Uniform function call syntax (UFCS) lets the receiver supply the first argument.
 
 ```solas
 let result = 5.add(10)  // add(5, 10)
-let f = add             // (Int, Int) -> Int
+let f: (Int, Int) -> Int = add
 let addFive = 5.add     // (Int) -> Int
 let value = addFive(10)
 

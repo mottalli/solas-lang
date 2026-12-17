@@ -2,4 +2,3 @@
  (public_name solas)
  (name main)
  (libraries solas))
-

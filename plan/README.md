@@ -34,7 +34,7 @@ The [design guide](../design/README.md) defines Solas. This plan proposes implem
 | [M7 · First-class functions](M7.md) | Return a closure and call it later | C5, F2, F3, F5, T2, G6 |
 | [M8 · Generics and collections](M8.md) | Transform a list with a generic function | T6–T8, G5, E2 |
 | [M9 · Dot syntax and overloads](M9.md) | Bind a receiver and select an overload | C3, F1, F4, T2, T4, G4 |
-| [M10 · Traits](M10.md) | Run a generic resource helper | I1, I2, T3, E1 |
+| [M10 · Traits](M10.md) | Run a generic resource helper | I1, I2, T3, T11, E1 |
 | [M11 · Iteration](M11.md) | Consume a lazy sequence one item at a time | C6, I3–I6, T8 |
 | [M12 · Modules and standard library](M12.md) | Run a multi-file command-line tool | M1–M4, T4, F4, I1, I6 |
 
