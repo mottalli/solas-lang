@@ -12,14 +12,14 @@ Named functions declare parameter and result types. An omitted result means `Uni
 fn double(number: Int) -> Int = number * 2
 
 fn greet(name: String) {
-    println("Hello, {name}!")
+    println("Hello, {name}!");
 }
 
 fn multiplier(factor: Int) -> (Int) -> Int {
     { x => x * factor }
 }
 
-fn applyTwice<T>(value: T, f: (T) -> T) -> T {
+fn apply_twice<T>(value: T, f: (T) -> T) -> T {
     f(f(value))
 }
 ```
@@ -29,7 +29,7 @@ Ordinary calls take positional arguments. A trailing lambda supplies the last pa
 ```solas
 add(1, 2)
 add(a: 1, b: 2)         // Error: labels are for constructors
-applyTwice(5) { _ * 2 }
+apply_twice(5) { _ * 2 }
 ```
 
 ## Builtin functions and operators
@@ -76,9 +76,9 @@ not 42      // Error: not requires Bool
 `not`, `and` and `or` are operator keywords. Use `negate`, `both` and `either` as ordinary functions, including when passing them as values. `both` returns `true` when both arguments are true. `either` returns `true` when at least one is true, including when both are true.
 
 ```solas
-let invertFlag: (Bool) -> Bool = negate
-let requireBoth: (Bool, Bool) -> Bool = both
-let acceptEither: (Bool, Bool) -> Bool = either
+let invert_flag: (Bool) -> Bool = negate;
+let require_both: (Bool, Bool) -> Bool = both;
+let accept_either: (Bool, Bool) -> Bool = either;
 ```
 
 `both` and `either` evaluate both arguments before the call. Use [`and` and `or`](control-flow.md#boolean-short-circuiting) when the right operand should be skipped if the left determines the result.
@@ -88,19 +88,19 @@ let acceptEither: (Bool, Bool) -> Bool = either
 A lambda is an anonymous function expression. Named functions and lambdas share the same execution rules. With matching signatures, they are interchangeable as function values.
 
 ```solas
-let fromName: (Int, Int) -> Int = add
-let fromLambda: (Int, Int) -> Int = { (x: Int, y: Int) -> Int => x + y }
+let from_name: (Int, Int) -> Int = add;
+let from_lambda: (Int, Int) -> Int = { (x: Int, y: Int) -> Int => x + y };
 ```
 
 `->` introduces a result type. `=>` starts a lambda body. The compiler can infer lambda result types and use context to infer parameter types.
 
 ```solas
-let answer = { => 42 }
-let double = { x: Int => x * 2 }
+let answer = { => 42 };
+let double = { x: Int => x * 2 };
 let sum = { (a: Int, b: Int) -> Int =>
-    let result = a + b
+    let result = a + b;
     result
-}
+};
 ```
 
 `_` and `_1` can each denote a single parameter. Repeated occurrences refer to the same argument. Use numbered placeholders for multiple arguments. Do not mix the two styles.
@@ -119,13 +119,13 @@ Placeholders refer to the innermost shorthand lambda. Name an outer parameter to
 Uniform function call syntax (UFCS) lets the receiver supply the first argument. `a.f(b)` means `f(a, b)`.
 
 ```solas
-let result = 5.add(10)  // add(5, 10)
-let f: (Int, Int) -> Int = add
-let addFive = 5.add     // (Int) -> Int
-let value = addFive(10)
+let result = 5.add(10);  // add(5, 10)
+let f: (Int, Int) -> Int = add;
+let add_five = 5.add;  // (Int) -> Int
+let value = add_five(10);
 
-let getMax = numbers.max    // Bound reference
-let maximum = numbers.max() // Invocation
+let get_max = numbers.max;  // Bound reference
+let maximum = numbers.max();  // Invocation
 ```
 
 A bound reference captures the receiver once. A bare reference never calls the function.
@@ -145,8 +145,8 @@ fn anonymous(type User) -> User {
     User(name: "Anonymous", age: 0)
 }
 
-let a = User.anonymous()
-let b = anonymous(User)
+let a = User.anonymous();
+let b = anonymous(User);
 ```
 
 ## Open questions

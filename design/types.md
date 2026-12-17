@@ -2,31 +2,97 @@
 
 [Design guide](README.md)
 
-## Bindings and literals
+## Identifiers
 
-`let` prevents reassignment. `var` permits it. The compiler uses both the expression and its expected type to infer missing types.
+Identifiers use ASCII letters, digits and underscores. The first character must be a letter. Names are case-sensitive. Leading underscores are reserved for language features such as [lambda placeholders](functions.md#lambdas).
+
+| Names | Required first letter | Style convention |
+|---|---|---|
+| Local bindings, parameters, functions and fields | Lowercase | `snake_case` |
+| Types, traits, variants and type parameters | Uppercase | `PascalCase` |
+
+Only the initial capitalization is mandatory. For example, `user_id` and `userId` are both valid binding names.
 
 ```solas
-let name = "Ana"
-var count = 0
-count += 1
+let UserId = 42;   // Error: a binding must start with a lowercase letter
+let _count = 1;    // Error: leading underscores are reserved
+let café = 2;      // Error: identifiers must use ASCII
+```
 
-let numbers = [1, 2, 3]
-let ids: List<Int> = []
-let ages: Map<String, Int> = {}
-let scores = { "Ana": 8, "Sam": 5 }
+## Bindings and literals
 
-let empty = []             // Error: unknown element type
-let invalid = { name: 8 }  // Error: bare identifiers are not map keys
+`let` prevents reassignment. `var` permits it. Both require an initializer and a [terminating semicolon](control-flow.md#expressions-and-blocks). The compiler uses the initializer and its expected type to infer missing types. Reassignment cannot change a binding's type.
+
+```solas
+let limit = 10;          // Inferred Int
+var count: Int = 0;
+var pending: Bool;       // Error: missing initializer
+count = true;            // Error: expected Int, found Bool
+```
+
+### Scope and shadowing
+
+A local name becomes visible after its initializer, through the end of its block. Each declaration creates a fresh binding. It can hide an earlier binding in the same scope or an enclosing scope, even if the type or mutability changes.
+
+```solas
+let x: Int = 10;
+let result: Int = {
+    var x: Int = x + 1;  // Reads the outer x
+    x += 1;              // Updates only the inner x
+    x
+};
+// result is 12. The outer x is still 10.
+let x: Bool = x > 5;     // Reads 10 and binds true
+```
+
+Initializers can only read names already in scope. Local bindings do not support forward references.
+
+```solas
+let a = a;  // Error: no earlier binding for a
+let b = c;  // Error: c is not yet visible
+let c: Int = 1;
+```
+
+### Assignment
+
+Assignment updates the nearest visible binding. That binding must be mutable. Both `=` and compound assignments produce `Unit`, not the assigned value.
+
+For local bindings, `x += y` means `x = x + y`. The same rule applies to `-=`, `*=`, `/=` and `%=`. Use the ordinary operator's type rules and check that its result fits the target.
+
+```solas
+var ready: Bool = false;
+let updated: Unit = (ready = true);
+if (ready = true) then {}  // Error: expected Bool, found Unit
+```
+
+### Unit
+
+`Unit` has exactly one value, written `()`. A [block](control-flow.md#expressions-and-blocks) without a final expression also produces this value. `Never` describes an expression that cannot produce a value.
+
+### Collections and strings
+
+```solas
+let name = "Ana";
+var count = 0;
+count += 1;
+
+let numbers = [1, 2, 3];
+let ids: List<Int> = [];
+let scores = { "Ana": 8, "Sam": 5 };
+
+let empty = [];  // Error: unknown element type
+let invalid = { name: 8 };  // Error: bare identifiers are not map keys
 ```
 
 Use quoted strings for string keys. Map literals reject computed keys such as `user.id`. All values need a common type. Use a named tuple for fields of different types.
 
+**Deferred to [M12](../plan/M12.md):** Empty map syntax. `{}` is an empty block.
+
 Strings use `{expression}` for interpolation. Double the braces to print literal braces.
 
 ```solas
-println("Hello, {name}!")
-println("{{hello}}")  // Prints {hello}
+println("Hello, {name}!");
+println("{{hello}}");  // Prints {hello}
 ```
 
 ## Numeric types
@@ -60,7 +126,7 @@ trait Equal {
 }
 ```
 
-Implementing `Equal` enables both operators. `!=` evaluates each operand once, performs one equality comparison and negates its result. For a user-defined type this calls `equal` once. There is no separate `notEqual` requirement or way to override `!=` independently.
+Implementing `Equal` enables both operators. `!=` evaluates each operand once, performs one equality comparison and negates its result. For a user-defined type this calls `equal` once. There is no separate `not_equal` requirement or way to override `!=` independently.
 
 `Int`, `Float`, `Bool` and `String` support equality between values of the same type. Floating-point equality follows IEEE 754: NaN compares unequal to every value, including itself, and the two signed zeros compare equal.
 
@@ -90,7 +156,7 @@ Numeric conversions are explicit. An expected `Float` does not change an integer
 ```solas
 1 + 2.5                 // Error: cannot add Int and Float
 1.0 + 2.5               // Float: 3.5
-let amount: Float = 1   // Error: expected Float, found Int
+let amount: Float = 1;  // Error: expected Float, found Int
 ```
 
 ## Integer overflow
@@ -141,10 +207,10 @@ type UserId = Int
 type ProductId = Int
 type alias Age = Int
 
-let age: Age = 30
-let id = UserId(42)
-let number: Int = id.0
-let product: ProductId = id  // Error: different types
+let age: Age = 30;
+let id = UserId(42);
+let number: Int = id.0;
+let product: ProductId = id;  // Error: different types
 ```
 
 `Int`, `(Int)` and `((Int))` mean the same thing on the right of a declaration. Parentheses group types. They do not create anonymous one-element tuples.
@@ -154,16 +220,16 @@ The wrapper supplies `.0`. An alias adds no wrapper. A new type does not automat
 ## Tuples and constructors
 
 ```solas
-let pair = (10, 20)
-let profile = (name: "Ana", age: 30)
+let pair = (10, 20);
+let profile = (name: "Ana", age: 30);
 
 type Point = (Int, Int)
 type Origin = Point
 type User = (name: String, age: Int, active: Bool = true)
 
-let point = Point(10, 20)
-let origin = Origin(point)
-let x = origin.0.0
+let point = Point(10, 20);
+let origin = Origin(point);
+let x = origin.0.0;
 ```
 
 Use `type` for records. Solas has no separate `struct` declaration. Use either named or positional members throughout a declaration.
@@ -171,10 +237,10 @@ Use `type` for records. Solas has no separate `struct` declaration. Use either n
 Named constructors require labels in any order. `name:` means `name: name`. Only constructors support named arguments.
 
 ```solas
-let name = "Ana"
-let age = 30
-let user = User(age:, name:)
-let full = User(name: "Ana", age: 30, active: true)
+let name = "Ana";
+let age = 30;
+let user = User(age:, name:);
+let full = User(name: "Ana", age: 30, active: true);
 
 User("Ana", 30)                  // Error: missing labels
 user.0                           // Error: use user.name
@@ -188,8 +254,8 @@ An anonymous named tuple gets its type from its fields. A matching shape alone d
 A bare type name denotes a type value. It is not a constructor function.
 
 ```solas
-let t: Type<User> = User
-let makeUser = { name: String, age: Int => User(name:, age:) }
+let t: Type<User> = User;
+let make_user = { name: String, age: Int => User(name:, age:) };
 ```
 
 Type values do not require a public reflection API. See [type receivers](functions.md#type-receivers).
@@ -204,8 +270,8 @@ type Shape =
     | Rectangle(width: Float, height: Float)
     | Origin
 
-let shape = Shape.Circle(radius: 2.0)
-let originShape = Shape.Origin
+let shape = Shape.Circle(radius: 2.0);
+let origin_shape = Shape.Origin;
 ```
 
 ## Open questions

@@ -11,7 +11,7 @@ The [design guide](../design/README.md) defines Solas. This plan proposes implem
 - [ ] [M2 · Bindings, scopes and local type inference](M2.md)
 - [ ] [M3 · Named functions, calls and recursion](M3.md): run factorial with `if` and a minimal `println`.
 - [ ] [M4 · First-class functions, lambdas and closures](M4.md): return a function and call it later.
-- [ ] [M5 · Generic functions and type inference](M5.md): run `applyTwice(10) { _ * 2 }`.
+- [ ] [M5 · Generic functions and type inference](M5.md): run `apply_twice(10) { _ * 2 }`.
 
 ## Phase 2 · The type system
 

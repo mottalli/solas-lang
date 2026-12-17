@@ -7,16 +7,16 @@ Solas source files use the `.sol` extension, as in `example.sol`.
 ```solas
 type User = (name: String, age: Int)
 
-fn isAdult(user: User) -> Bool = user.age >= 18
+fn is_adult(user: User) -> Bool = user.age >= 18
 
 fn main() {
     let users = [
         User(name: "Ana", age: 24),
         User(name: "Sam", age: 16)
-    ]
+    ];
 
     for user in users do {
-        if user.isAdult() then println("Hello, {user.name}!")
+        if user.is_adult() then println("Hello, {user.name}!");
     }
 }
 ```
@@ -25,7 +25,7 @@ fn main() {
 
 | Page | Topics |
 |---|---|
-| [Values and types](types.md) | Inference, bindings, collections, tuples, constructors, variants and type values |
+| [Values and types](types.md) | [Identifiers](types.md#identifiers), bindings, assignment, `Unit`, collections, tuples, constructors, variants and type values |
 | [Functions](functions.md) | Calls, lambdas, placeholders, dot syntax and overloads |
 | [Control flow](control-flow.md) | Blocks, conditionals, loops and pattern matching |
 | [Absence and failure](errors.md) | `?`, `!`, `fail`, `else` and error bindings |

@@ -50,8 +50,8 @@ Is `guest` the result when `ready` is false, or the fallback when `lookup()` ret
 type User = (name: String)
 fn name(user: User) -> String = "Guest"
 
-let selected = user.name
-let result = user.name()
+let selected = user.name;
+let result = user.name();
 ```
 
 Does a field win, or is the reference ambiguous? If the field itself holds a function, which function does `user.name()` call?
@@ -81,7 +81,7 @@ Does the inner `_` refer to the number or introduce another lambda? Which positi
 The [opening example](README.md) iterates over a list. The [iterator example](traits.md#iterators) defines `filter` for `iterator T`. [Dot syntax](functions.md#dot-calls-and-references) alone does not convert a list.
 
 ```solas
-for n in numbers do println(n)
+for n in numbers do println(n);
 numbers.filter { _ > 0 }
 numbers.iter().filter { _ > 0 }
 ```
@@ -94,7 +94,7 @@ Does `for` use a special conversion? Do ordinary calls use the same rule, a coll
 
 ```solas
 error DivisionByZero
-let e = DivisionByZero
+let e = DivisionByZero;
 ```
 
 Is `e` an error instance or `Type<DivisionByZero>`? Is `fail` special here? How does this compare with a variant that carries no data, such as `Shape.Origin`?
@@ -103,10 +103,10 @@ Is `e` an error instance or `Type<DivisionByZero>`? Is `fail` special here? How 
 
 [Current rules](types.md) · Related: [C1](#c1-do-error-constructors-require-labels), [C3](#c3-does-a-dot-select-a-field-or-bind-a-function), [C7](#c7-what-does-a-bare-error-name-denote)
 
-- **T1. Assignment and mutation.** After `let b = a`, does a field update through `b` affect `a`? Which fields and collections permit mutation through a `let` binding?
+- **T1. Assignment and mutation.** After `let b = a;`, does a field update through `b` affect `a`? Which fields and collections permit mutation through a `let` binding?
 - **T2. Capture.** Does a closure capture a `var` by value or share its binding? A bound reference evaluates its receiver once. Does it retain a copy or a reference?
 - **T3. Built-in operations.** Do new types get [equality](types.md#equality-and-inequality), hashing, ordering, formatting or copying automatically? Which operators besides `+`, `==` and `!=` can traits enable? Which operations can a wrapper reuse from its underlying type?
-- **T4. Constructor access.** Given `let t = User`, can `t(name:, age:)` construct a `User`? Can a module hide a constructor or `.0` to protect a validated type?
+- **T4. Constructor access.** Given `let t = User;`, can `t(name:, age:)` construct a `User`? Can a module hide a constructor or `.0` to protect a validated type?
 - **T5. Tuple identity.** Does field order affect anonymous named tuple compatibility? If `type alias Pair = (Int, Int)`, does `type P = Pair` expose two fields or wrap one tuple?
 - **T6. Maps.** Which non-string literals qualify as keys? Are interpolated strings literal keys? What equality and hashing rules apply to keys supplied through indexing?
 - **T7. Common types.** How do collection elements and branch results acquire a common type under the [numeric conversion rules](types.md#numeric-conversions)? Is there a universal value type?
@@ -118,7 +118,7 @@ Is `e` an error instance or `Type<DivisionByZero>`? Is `fail` special here? How 
 [Current rules](functions.md) · Related: [C3](#c3-does-a-dot-select-a-field-or-bind-a-function), [C5](#c5-which-braces-introduce-a-lambda)
 
 - **F1. Partial application.** Are bound references and `{ multiply(_, 2) }` enough? If `multiply(_, 2)` can stand alone, how does it differ inside a lambda? When do bound arguments run?
-- **F2. Lambda inference.** Can `let double = { multiply(_, 2) }` infer its parameter from `multiply` alone? What if several overloads match? Does `_2` alone imply two parameters?
+- **F2. Lambda inference.** Can `let double = { multiply(_, 2) };` infer its parameter from `multiply` alone? What if several overloads match? Does `_2` alone imply two parameters?
 - **F3. Lambda signatures.** When are parentheses around parameters required? How does a lambda declare a fallible `Unit` result? When can the compiler infer failure from `fail` or `!`?
 - **F4. Overload selection.** If a generic function and a concrete overload both match, does one win? How do imports, type receivers and implicit conversions affect selection?
 - **F5. Defaults and trailing lambdas.** Can ordinary functions declare default arguments? If so, which parameters can a caller omit before a trailing lambda?
@@ -131,7 +131,6 @@ Is `e` an error instance or `Type<DivisionByZero>`? Is `fail` special here? How 
 - **G1. Match syntax.** Is `with` mandatory? Can a pattern use `Circle(radius:)`? Does a single-line sum declaration require a leading `|`?
 - **G2. Pattern coverage.** Which guards, wildcards, nested patterns and destructuring bindings are legal? How do guards affect exhaustiveness? Can code match a stored failure directly?
 - **G3. Expression results.** What type does `if` without `else` produce? Can a `Unit` body end in a non-`Unit` expression? How do `return`, `fail` and `Never` affect branch types?
-- **G4. Expression boundaries.** When does a newline end an expression? Are semicolons allowed? Can a dot chain, trailing lambda or fallback continue on the next line?
 - **G5. Precedence.** How do chained fallbacks associate? How do postfix `!` and `?` interact with field access, calls and arithmetic? How does the parser distinguish type arguments from comparisons?
 - **G6. Loop exits.** Can `break` or `continue` target an outer loop? Can either cross a lambda boundary? Does `break value` apply only to `loop`?
 
@@ -172,6 +171,7 @@ The [design goals](README.md#design-goals) describe the intended runtime. The gu
 These features do not supply rules for current examples.
 
 - **T11. String ordering.** Revisit in [M11](../plan/M11.md). Should a comparison trait support string ordering? If so, how should it compare strings?
+- **T12. Empty maps.** Decide in [M12](../plan/M12.md) how to construct an empty map. `{}` is an [empty block](control-flow.md#expressions-and-blocks) and `()` is the [Unit literal](types.md#unit).
 - Named arguments for ordinary functions.
 - Public reflection over type values and custom string literal prefixes.
 - Purity and effect tracking, compile-time evaluation, annotations and macros.

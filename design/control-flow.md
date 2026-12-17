@@ -4,25 +4,45 @@
 
 ## Expressions and blocks
 
-`then`, `else` and `do` accept expressions. Use a block for several steps. Its final expression supplies the value.
+`then`, `else` and `do` accept expressions. Use a block for several steps. Newlines and indentation do not separate statements.
+
+- End every `let` or `var` declaration with `;`, even when its initializer ends in a block.
+- End an expression used as a statement with `;` to discard its result. A block used as a statement, including an `if` with a block body, can omit `;`.
+- A final expression without `;` supplies the block's value. Without a final expression, the block produces [Unit](types.md#unit).
 
 ```solas
-let larger = if a > b then a else b
+let answer: Int = {
+    var n: Int = 40;
+    if n > 0 then {
+        n += 2;
+    }
+    n
+};
+
+let empty: Unit = {};
+let discarded: Unit = { 42; };
+let explicit: Unit = ();
+```
+
+The rules for intentionally discarding a fallible result remain [open (E5)](open-questions.md#absence-and-failure).
+
+```solas
+let larger = if a > b then a else b;
 
 let price = if discounted then {
-    let reduction = subtotal * 0.1
+    let reduction = subtotal * 0.1;
     subtotal - reduction
-} else subtotal
+} else subtotal;
 
-let value = { 42 }      // Block: 42
-let compute = { => 42 } // Lambda: () -> Int
+let value = { 42 };  // Block: 42
+let compute = { => 42 };  // Lambda: () -> Int
 ```
 
 Use `and`, `or` and `not` for Boolean logic. `then` separates a condition from its body, even when the condition ends in a lambda.
 
 ```solas
-if users.any { _.active } then println("Active users found")
-if not valid then return
+if users.any { _.active } then println("Active users found");
+if not valid then return;
 ```
 
 Only functions and lambdas introduce a new target for `return`, `fail`, `!` and `?`. Blocks and [error handlers](errors.md) keep the enclosing target.
@@ -77,17 +97,17 @@ either(true, 10 / 0 > 5) // Runtime panic: integer division by zero
 
 ```solas
 for user in users do {
-    if not user.active then continue
-    println(user.name)
+    if not user.active then continue;
+    println(user.name);
 }
 
-while running do processNext()
+while running do process_next();
 
 let user = loop {
-    let id = promptUserId()
-    let found = findUser(id) else continue
-    break found
-}
+    let id = prompt_user_id();
+    let found = find_user(id) else continue;
+    break found;
+};
 ```
 
 `for` and `while` produce `Unit`. A `loop` takes its result type from its reachable `break` expressions. Their types must agree.

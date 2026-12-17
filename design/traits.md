@@ -8,12 +8,12 @@ A trait specifies a set of ordinary functions. `Self` stands for the implementin
 
 ```solas
 trait Printable {
-    fn toString(value: Self) -> String
+    fn to_string(value: Self) -> String
 }
 
 type Label = String
 
-fn toString(label: Label) -> String = label.0
+fn to_string(label: Label) -> String = label.0
 
 impl Printable for Label
 ```
@@ -30,8 +30,8 @@ trait Closeable {
 }
 
 fn use<T: Closeable, R>(resource: T, action: (T) -> R) -> R {
-    let result = action(resource)
-    resource.close()
+    let result = action(resource);
+    resource.close();
     result
 }
 ```
@@ -39,9 +39,9 @@ fn use<T: Closeable, R>(resource: T, action: (T) -> R) -> R {
 `use` is a library function. If the callback returns `String!`, then `R` is `String!`. Storing that value lets `use` close the resource before it returns either outcome.
 
 ```solas
-fn readText(path: String) -> String! {
+fn read_text(path: String) -> String! {
     fs.open(path)!.use { file =>
-        file.readAll()
+        file.read_all()
     }
 }
 ```
@@ -53,7 +53,7 @@ fn readText(path: String) -> String! {
 ```solas
 fn filter<T>(items: iterator T, predicate: (T) -> Bool) -> iterator T {
     for item in items do {
-        if predicate(item) then yield item
+        if predicate(item) then yield item;
     }
 }
 ```
