@@ -122,7 +122,7 @@ Is `e` an error instance or `Type<DivisionByZero>`? Is `fail` special here? How 
 - **F3. Lambda signatures.** When are parentheses around parameters required? How does a lambda declare a fallible `Unit` result? When can the compiler infer failure from `fail` or `!`?
 - **F4. Overload selection.** If a generic function and a concrete overload both match, does one win? How do imports, type receivers and implicit conversions affect selection?
 - **F5. Defaults and trailing lambdas.** Can ordinary functions declare default arguments? If so, which parameters can a caller omit before a trailing lambda?
-- **F6. Native bindings.** How does a [native function declaration](functions.md#native-functions-and-operators) identify its interpreter implementation? May application code declare bindings, or only privileged libraries?
+- **F6. Builtin bindings.** How does a [builtin function declaration](functions.md#builtin-functions-and-operators) identify its interpreter implementation? May application code declare bindings, or only privileged libraries?
 
 ## Control flow and grammar
 
@@ -171,7 +171,7 @@ The [design goals](README.md#design-goals) describe the intended runtime. The gu
 
 These features do not supply rules for current examples.
 
-- **T11. String ordering.** Revisit in M10. Should a comparison trait support string ordering? If so, how should it compare strings?
+- **T11. String ordering.** Revisit in [M11](../plan/M11.md). Should a comparison trait support string ordering? If so, how should it compare strings?
 - Named arguments for ordinary functions.
 - Public reflection over type values and custom string literal prefixes.
 - Purity and effect tracking, compile-time evaluation, annotations and macros.

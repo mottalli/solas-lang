@@ -1,31 +1,7 @@
+(** M1: typed numeric and Boolean expressions, source spans and diagnostics. *)
 open Solas
 open Ast
-
-(* Helpers *)
-
-let parse source =
-  let lexbuf = Lexing.from_string source in
-  Parser.program Lexer.token lexbuf
-
-let tokenize source =
-  let lexbuf = Lexing.from_string source in
-  let rec next () =
-    match Lexer.token lexbuf with
-    | Token.EOF -> [ "EOF" ]
-    | token -> Token.to_string token :: next ()
-  in
-  next ()
-
-(** Parses, type-checks and evaluates a Solas expression.
-    Verifies that the result is the expected integer. *)
-let check_integer source expected =
-  let expression = parse source in
-  match Result.bind (Type_checker.check expression) Interpreter.eval with
-  | Ok (Value.Int number) -> Alcotest.(check int64) source expected number
-  | Ok value ->
-      Alcotest.failf "Expected Int, got %s"
-        (Types.to_string (Value.type_of value))
-  | Error diagnostic -> Alcotest.fail diagnostic.message
+open Helpers
 
 (** Checks that the type checker rejects the expression before it runs. *)
 let check_static_error source expected_message =
@@ -49,20 +25,6 @@ let check_span description expected (span : Source.source_span) =
   let actual = (span.start_position.pos_cnum, span.end_position.pos_cnum) in
   Alcotest.(check (pair int int)) description expected actual
 
-(* Lexer tests *)
-
-let test_tokens () =
-  Alcotest.(check (list string))
-    "tokens"
-    [ "INT(10)"; "PLUS"; "INT(20)"; "STAR"; "INT(3)"; "EOF" ]
-    (tokenize "10 + 20 * 3")
-
-let test_minus_token () =
-  Alcotest.(check (list string))
-    "minus token"
-    [ "INT(10)"; "MINUS"; "INT(3)"; "EOF" ]
-    (tokenize "10 - 3")
-
 (** Check Boolean keywords and the two-character comparison tokens. *)
 let test_boolean_tokens () =
   Alcotest.(check (list string))
@@ -72,41 +34,6 @@ let test_boolean_tokens () =
       "BOOL(false)"; "NOT_EQUAL"; "BOOL(true)"; "EOF";
     ]
     (tokenize "not true and 1==2 or false!=true")
-
-let test_whitespace () =
-  Alcotest.(check (list string))
-    "whitespace"
-    [ "INT(10)"; "PLUS"; "INT(20)"; "EOF" ]
-    (tokenize "  10  +\n\t20  ")
-
-let test_invalid_character () =
-  Alcotest.check_raises "invalid character"
-    (Lexer.Error "Unexpected character: @") (fun () ->
-      ignore (tokenize "10 @ 20"))
-
-(* Parser tests *)
-
-let test_precedence () =
-  let expr = parse "10 + 20 * 3" in
-  Alcotest.(check string) "precedence" "(10 + (20 * 3))" (Ast.to_string expr)
-
-let test_parentheses () =
-  let expr = parse "(10 + 20) * 3" in
-  Alcotest.(check string) "parentheses" "((10 + 20) * 3)" (Ast.to_string expr)
-
-let test_associativity () =
-  let expr = parse "1 + 2 + 3" in
-  Alcotest.(check string) "associativity" "((1 + 2) + 3)" (Ast.to_string expr)
-
-let test_subtraction_precedence () =
-  let expr = parse "10 - 2 * 3" in
-  Alcotest.(check string)
-    "subtraction precedence" "(10 - (2 * 3))" (Ast.to_string expr)
-
-let test_subtraction_associativity () =
-  let expr = parse "9 - 3 - 1" in
-  Alcotest.(check string)
-    "subtraction associativity" "((9 - 3) - 1)" (Ast.to_string expr)
 
 (** Check the tree because both ways of grouping this expression give -30. *)
 let test_negation_precedence () =
@@ -137,18 +64,6 @@ let test_chained_equality () =
       "true != false == true";
       "true != false != true";
     ]
-
-let test_missing_operand () =
-  Alcotest.check_raises "missing operand" Parser.Error (fun () ->
-      ignore (parse "10 +"))
-
-let test_missing_parenthesis () =
-  Alcotest.check_raises "missing parenthesis" Parser.Error (fun () ->
-      ignore (parse "(10 + 20"))
-
-let test_unexpected_token () =
-  Alcotest.check_raises "unexpected token" Parser.Error (fun () ->
-      ignore (parse "10 20"))
 
 (* Source span tests *)
 
@@ -202,18 +117,6 @@ let test_boolean_diagnostic_spans () =
       match Interpreter.eval expression with
       | Error diagnostic -> check_span "division operator" (12, 13) diagnostic.span
       | Ok _ -> Alcotest.fail "Expected division by zero")
-
-(* Interpreter tests *)
-
-let test_integer () = check_integer "42" 42L
-
-let test_addition () = check_integer "10 + 20" 30L
-
-let test_subtraction () = check_integer "10 - 3" 7L
-
-let test_multiplication () = check_integer "20 * 3" 60L
-
-let test_nested () = check_integer "10 + 20 * 3" 70L
 
 (* Unary negation tests *)
 
@@ -499,34 +402,19 @@ let test_ambiguous_primitive () =
 (* Test runner *)
 
 let () =
-  Alcotest.run "Solas"
+  Alcotest.run "Solas M1"
     [
       ( "Lexer",
         [
-          Alcotest.test_case "Tokens" `Quick test_tokens;
-          Alcotest.test_case "Minus token" `Quick test_minus_token;
           Alcotest.test_case "Boolean tokens" `Quick test_boolean_tokens;
-          Alcotest.test_case "Whitespace" `Quick test_whitespace;
-          Alcotest.test_case "Invalid character" `Quick test_invalid_character;
         ] );
       ( "Parser",
         [
-          Alcotest.test_case "Precedence" `Quick test_precedence;
           Alcotest.test_case "Boolean precedence" `Quick test_boolean_precedence;
           Alcotest.test_case "Chained equality" `Quick test_chained_equality;
           Alcotest.test_case "Chained ordering" `Quick test_chained_ordering;
           Alcotest.test_case "Ordering precedence" `Quick test_ordering_precedence;
           Alcotest.test_case "Negation precedence" `Quick test_negation_precedence;
-          Alcotest.test_case "Parentheses" `Quick test_parentheses;
-          Alcotest.test_case "Associativity" `Quick test_associativity;
-          Alcotest.test_case "Subtraction precedence" `Quick
-            test_subtraction_precedence;
-          Alcotest.test_case "Subtraction associativity" `Quick
-            test_subtraction_associativity;
-          Alcotest.test_case "Missing operand" `Quick test_missing_operand;
-          Alcotest.test_case "Missing parenthesis" `Quick
-            test_missing_parenthesis;
-          Alcotest.test_case "Unexpected token" `Quick test_unexpected_token;
         ] );
       ( "Source spans",
         [
@@ -539,11 +427,6 @@ let () =
         ] );
       ( "Interpreter",
         [
-          Alcotest.test_case "Integer" `Quick test_integer;
-          Alcotest.test_case "Addition" `Quick test_addition;
-          Alcotest.test_case "Subtraction" `Quick test_subtraction;
-          Alcotest.test_case "Multiplication" `Quick test_multiplication;
-          Alcotest.test_case "Nested expression" `Quick test_nested;
           Alcotest.test_case "Ambiguous primitive" `Quick test_ambiguous_primitive;
         ] );
       ( "Unary negation",

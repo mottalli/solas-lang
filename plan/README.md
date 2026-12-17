@@ -1,42 +1,45 @@
 # Solas implementation plan
 
-Each milestone adds a working slice of the interpreter. M0 tests the tooling. M1 through M12 build on the previous milestone.
+**Next: [M2 · Bindings, scopes and local type inference](M2.md).** M0 and M1 are complete. The first major target is [M5](M5.md): pass a lambda to a generic function and infer the types at the call site.
 
 The [design guide](../design/README.md) defines Solas. This plan proposes implementation work and tests. Examples are targets, not verified programs. A design question needs a decision before its answer becomes a test expectation.
 
-## Milestone checklist
+## Phase 1 · Foundations
 
 - [x] [M0 · Prototype](M0.md)
-- [ ] [M1 · Expressions](M1.md)
-- [ ] [M2 · Bindings](M2.md)
-- [ ] [M3 · Functions and control flow](M3.md)
-- [ ] [M4 · User-defined types](M4.md)
-- [ ] [M5 · Variants and matching](M5.md)
-- [ ] [M6 · Absence and failure](M6.md)
-- [ ] [M7 · First-class functions](M7.md)
-- [ ] [M8 · Generics and collections](M8.md)
-- [ ] [M9 · Dot syntax and overloads](M9.md)
-- [ ] [M10 · Traits](M10.md)
-- [ ] [M11 · Iteration](M11.md)
-- [ ] [M12 · Modules and standard library](M12.md)
+- [x] [M1 · Numeric and Boolean expressions](M1.md)
+- [ ] [M2 · Bindings, scopes and local type inference](M2.md)
+- [ ] [M3 · Named functions, calls and recursion](M3.md): run factorial with `if` and a minimal `println`.
+- [ ] [M4 · First-class functions, lambdas and closures](M4.md): return a function and call it later.
+- [ ] [M5 · Generic functions and type inference](M5.md): run `applyTwice(10) { _ * 2 }`.
 
-## Demonstrations and design questions
+## Phase 2 · The type system
 
-| Milestone | Demonstration | Questions to review |
-|---|---|---|
-| [M0 · Prototype](M0.md) | Evaluate arithmetic from source | Tooling choice |
-| [M1 · Expressions](M1.md) | Check and evaluate a typed calculator expression | T7, G5 |
-| [M2 · Bindings](M2.md) | Calculate a total in nested scopes | G4, T1 |
-| [M3 · Functions and control flow](M3.md) | Run recursive and iterative calculations | G3, G6, M3 |
-| [M4 · User-defined types](M4.md) | Construct and read contact records | T1, T3, T5, T9 |
-| [M5 · Variants and matching](M5.md) | Evaluate a tagged arithmetic operation | G1, G2 |
-| [M6 · Absence and failure](M6.md) | Validate input and recover from failure | C1, C2, C4, C7, E1–E7, G2, G5 |
-| [M7 · First-class functions](M7.md) | Return a closure and call it later | C5, F2, F3, F5, T2, G6 |
-| [M8 · Generics and collections](M8.md) | Transform a list with a generic function | T6–T8, G5, E2 |
-| [M9 · Dot syntax and overloads](M9.md) | Bind a receiver and select an overload | C3, F1, F4, T2, T4, G4 |
-| [M10 · Traits](M10.md) | Run a generic resource helper | I1, I2, T3, T11, E1 |
-| [M11 · Iteration](M11.md) | Consume a lazy sequence one item at a time | C6, I3–I6, T8 |
-| [M12 · Modules and standard library](M12.md) | Run a multi-file command-line tool | M1–M4, T4, F4, I1, I6 |
+- [ ] [M6 · User-defined and generic types](M6.md): construct records and read fields.
+- [ ] [M7 · Dot calls (UFCS), overloads and bound references](M7.md): save `5.add` and call it later.
+- [ ] [M8 · Sum types and pattern matching](M8.md): evaluate a choice of operations.
+- [ ] [M9 · Absence and failure](M9.md): recover locally or propagate with `?` and `!`.
+- [ ] [M10 · Traits and generic constraints](M10.md): enable operators on user-defined types.
+
+## Phase 3 · Practical programming
+
+- [ ] [M11 · Strings, interpolation and Unicode](M11.md): format a calculated total.
+- [ ] [M12 · Lists, maps and collection operations](M12.md): transform a list with a callback.
+- [ ] [M13 · Loops, iterators and generators](M13.md): consume a sequence one item at a time.
+- [ ] [M14 · Modules, imports and visibility](M14.md): split a calculation across files.
+- [ ] [M15 · Standard library, I/O and resource management](M15.md): read a file and print a total.
+
+## Phase 4 · Language maturity
+
+- [ ] [M16 · Diagnostics and command-line tools](M16.md): check a program without running it.
+- [ ] [M17 · Consistency, performance and documentation](M17.md): review the language against real programs.
+- [ ] [M18 · Release Solas 0.1](M18.md): run the packaged interpreter on a clean machine.
+
+## Scope and backlog
+
+Each milestone adds one new kind of working program. Keep the example small and test it through parsing, checking and execution. If a dependency changes, move the related example and tests together.
+
+Track deferred implementation work on its destination page. For example, M11 owns escape syntax and M16 owns clearer parser errors. Keep unresolved language rules in the [open questions register](../design/open-questions.md).
 
 Question IDs refer to the [open questions register](../design/open-questions.md). For example, question M3 concerns the entry point. The file `M3.md` describes a milestone. Repeated IDs indicate interactions to test again.
 

@@ -37,6 +37,8 @@ println("{{hello}}")  // Prints {hello}
 
 ## String concatenation
 
+`String` holds immutable, valid UTF-8 text. Solas preserves the original sequence of Unicode code points.
+
 `String + String` joins the left string and the right string in that order. Both operands must be strings.
 
 ```solas
@@ -50,7 +52,7 @@ println("{{hello}}")  // Prints {hello}
 a != b    // Equivalent to not (a == b)
 ```
 
-Primitive equality is an [elemental operation](functions.md#native-functions-and-operators). It does not depend on a library function. For user-defined types, the [`Equal` trait](traits.md#explicit-conformance) requires one function:
+Primitive equality is a [primitive operation](functions.md#builtin-functions-and-operators). It does not depend on a library function. For user-defined types, the [`Equal` trait](traits.md#explicit-conformance) requires one function:
 
 ```solas
 trait Equal {
@@ -72,7 +74,9 @@ true != false               // true
 
 ### String equality
 
-**Deferred until M10:** String ordering with `<`, `<=`, `>` and `>=`.
+Equality compares code points exactly. For example, a single `é` (U+00E9) differs from `e` followed by a combining acute accent (U+0065 U+0301). Normalization is a separate library operation.
+
+**Deferred for review in [M11](../plan/M11.md):** String ordering with `<`, `<=`, `>` and `>=`.
 
 ```solas
 "abc" == "abc"  // true

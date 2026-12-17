@@ -40,7 +40,7 @@ Every expression has a static type. Infer types where the rules permit it. Repor
 
 Keep functions easy to pass, compose and return. Make failure visible at the point where code needs a successful value. Use garbage collection for memory management.
 
-The [first Solas interpreter](../plan/M0.md) uses OCaml. Running Solas must not require a separate virtual machine.
+The [first Solas interpreter](../plan/M0.md) uses OCaml. Running Solas must not require a separate virtual machine. See the [implementation roadmap](../plan/README.md) for milestones, examples and current progress.
 
 ## How to revise this guide
 
