@@ -99,6 +99,32 @@ let equal_float : primitive_operation =
 let equal_bool : primitive_operation =
   make (bool @-> bool @-> returning bool) Bool.equal
 
+let less_int : primitive_operation =
+  make (int @-> int @-> returning bool) ( < )
+
+let less_equal_int : primitive_operation =
+  make (int @-> int @-> returning bool) ( <= )
+
+let greater_int : primitive_operation =
+  make (int @-> int @-> returning bool) ( > )
+
+let greater_equal_int : primitive_operation =
+  make (int @-> int @-> returning bool) ( >= )
+
+(** Floating-point comparisons follow IEEE 754.
+    All ordering comparisons involving NaN return false. *)
+let less_float : primitive_operation =
+  make (float @-> float @-> returning bool) ( < )
+
+let less_equal_float : primitive_operation =
+  make (float @-> float @-> returning bool) ( <= )
+
+let greater_float : primitive_operation =
+  make (float @-> float @-> returning bool) ( > )
+
+let greater_equal_float : primitive_operation =
+  make (float @-> float @-> returning bool) ( >= )
+
 let checked_add_int (left : Int64.t) (right : Int64.t) :
     (Int64.t, Runtime.panic) result =
   if
@@ -230,4 +256,8 @@ let binary_operations (operator : Ast.binary_operator) :
   | Ast.Divide -> [ divide_int; divide_float ]
   | Ast.Remainder -> [ remainder_int ]
   | Ast.Equal -> [ equal_int; equal_float; equal_bool ]
+  | Ast.Less -> [ less_int; less_float ]
+  | Ast.LessEqual -> [ less_equal_int; less_equal_float ]
+  | Ast.Greater -> [ greater_int; greater_float ]
+  | Ast.GreaterEqual -> [ greater_equal_int; greater_equal_float ]
   | Ast.NotEqual | Ast.And | Ast.Or -> []

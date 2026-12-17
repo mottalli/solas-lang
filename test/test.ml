@@ -406,6 +406,75 @@ let equality_tests =
     panic_case "(1 / 0) != (1 % 0)" "Integer division by zero";
   ]
 
+(** Check each ordering operator when the left operand is smaller, equal or
+    larger. NaN is unordered, so all four comparisons must return false. *)
+let ordering_cases left right (less, less_equal, greater, greater_equal) =
+  [
+    boolean_case (left ^ " < " ^ right) less;
+    boolean_case (left ^ " <= " ^ right) less_equal;
+    boolean_case (left ^ " > " ^ right) greater;
+    boolean_case (left ^ " >= " ^ right) greater_equal;
+  ]
+
+let ordering_tests =
+  List.concat
+    [
+      ordering_cases "-9223372036854775808" "9223372036854775807"
+        (true, true, false, false);
+      ordering_cases "0" "0" (false, true, false, true);
+      ordering_cases "9223372036854775807" "9223372036854775806"
+        (false, false, true, true);
+      ordering_cases "-1.5" "2.5" (true, true, false, false);
+      ordering_cases "-0.0" "0.0" (false, true, false, true);
+      ordering_cases "1.5" "1.25" (false, false, true, true);
+      ordering_cases "(-1.0 / 0.0)" "0.0" (true, true, false, false);
+      ordering_cases "(1.0 / 0.0)" "1e308" (false, false, true, true);
+      ordering_cases "(0.0 / 0.0)" "1.0" (false, false, false, false);
+      ordering_cases "1.0" "(0.0 / 0.0)" (false, false, false, false);
+    ]
+
+(** Ordering requires two operands of the same numeric type. *)
+let invalid_ordering_tests =
+  List.concat_map
+    (fun operator ->
+      let invalid left right types =
+        static_error_case
+          (Printf.sprintf "%s %s %s" left operator right)
+          (Printf.sprintf "Operator '%s' is not defined for (%s)" operator types)
+      in
+      [
+        invalid "1" "2.0" "Int, Float";
+        invalid "1.0" "2" "Float, Int";
+        invalid "false" "true" "Bool, Bool";
+      ])
+    [ "<"; "<="; ">"; ">=" ]
+
+(** Reject both repeated and mixed ordering operators before type checking. *)
+let test_chained_ordering () =
+  List.iter
+    (fun source ->
+      Alcotest.check_raises source Parser.Error (fun () -> ignore (parse source)))
+    [ "1 < 2 < 3"; "1 <= 2 > 3"; "3 > 2 >= 1"; "3 >= 2 <= 1" ]
+
+(** Check the grouping at each precedence boundary around comparisons. *)
+let test_ordering_precedence () =
+  let source = "1 + 2 < 4 == 5 >= 3 and 2 > 1 or 3 <= 0" in
+  Alcotest.(check string) source
+    "(((((1 + 2) < 4) == (5 >= 3)) and (2 > 1)) or (3 <= 0))"
+    (Ast.to_string (parse source))
+
+let comparison_expression_tests =
+  [
+    boolean_case "(10 + 20 * 3) > 60 and not false" true;
+    boolean_case "1 < 2 and 2 < 3" true;
+    boolean_case "1 < 2 == 3 >= 4" false;
+    boolean_case "false and (10 / 0 > 5)" false;
+    boolean_case "true or (10 / 0 > 5)" true;
+    panic_case "true and (10 / 0 > 5)" "Integer division by zero";
+    panic_case "false or (10 / 0 > 5)" "Integer division by zero";
+    panic_case "(1 / 0) > (1 % 0)" "Integer division by zero";
+  ]
+
 let short_circuit_tests =
   [
     boolean_case "false and (1 / 0 == 0)" false;
@@ -445,6 +514,8 @@ let () =
           Alcotest.test_case "Precedence" `Quick test_precedence;
           Alcotest.test_case "Boolean precedence" `Quick test_boolean_precedence;
           Alcotest.test_case "Chained equality" `Quick test_chained_equality;
+          Alcotest.test_case "Chained ordering" `Quick test_chained_ordering;
+          Alcotest.test_case "Ordering precedence" `Quick test_ordering_precedence;
           Alcotest.test_case "Negation precedence" `Quick test_negation_precedence;
           Alcotest.test_case "Parentheses" `Quick test_parentheses;
           Alcotest.test_case "Associativity" `Quick test_associativity;
@@ -487,6 +558,9 @@ let () =
       ("Floating point", float_tests);
       ("Boolean", boolean_tests);
       ("Equality", equality_tests);
+      ("Ordering", ordering_tests);
+      ("Invalid ordering", invalid_ordering_tests);
+      ("Comparison expressions", comparison_expression_tests);
       ("Short-circuiting", short_circuit_tests);
       ( "Integer boundaries",
         [

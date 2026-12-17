@@ -123,7 +123,11 @@ and check_binary (operator : Ast.binary_operator)
   | Ast.Multiply
   | Ast.Divide
   | Ast.Remainder
-  | Ast.Equal ->
+  | Ast.Equal
+  | Ast.Less
+  | Ast.LessEqual
+  | Ast.Greater
+  | Ast.GreaterEqual ->
       check_primitive_operation
         (Ast.binary_operator_to_string operator)
         (Primitive_operations.binary_operations operator)

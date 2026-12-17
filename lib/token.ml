@@ -9,6 +9,10 @@ type token =
   | OR
   | EQUAL
   | NOT_EQUAL
+  | LESS
+  | LESS_EQUAL
+  | GREATER
+  | GREATER_EQUAL
   | STAR
   | SLASH
   | PERCENT
@@ -28,6 +32,10 @@ let to_string (token : token) : string =
   | OR -> "OR"
   | EQUAL -> "EQUAL"
   | NOT_EQUAL -> "NOT_EQUAL"
+  | LESS -> "LESS"
+  | LESS_EQUAL -> "LESS_EQUAL"
+  | GREATER -> "GREATER"
+  | GREATER_EQUAL -> "GREATER_EQUAL"
   | STAR -> "STAR"
   | SLASH -> "SLASH"
   | PERCENT -> "PERCENT"

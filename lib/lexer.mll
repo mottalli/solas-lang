@@ -28,6 +28,10 @@ rule token = parse
   | "or"         { OR }
   | "=="         { EQUAL }
   | "!="         { NOT_EQUAL }
+  | "<="         { LESS_EQUAL }
+  | ">="         { GREATER_EQUAL }
+  | '<'          { LESS }
+  | '>'          { GREATER }
   | float_literal as literal { FLOAT literal }
   | integer_literal as literal { INT literal }
   | '+'          { PLUS }

@@ -8,6 +8,10 @@ type binary_operator =
   | Remainder
   | Equal
   | NotEqual
+  | Less
+  | LessEqual
+  | Greater
+  | GreaterEqual
   | And
   | Or
 
@@ -43,6 +47,10 @@ let binary_operator_to_string (operator : binary_operator) : string =
   | Remainder -> "%"
   | Equal -> "=="
   | NotEqual -> "!="
+  | Less -> "<"
+  | LessEqual -> "<="
+  | Greater -> ">"
+  | GreaterEqual -> ">="
   | And -> "and"
   | Or -> "or"
 

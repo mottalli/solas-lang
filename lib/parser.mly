@@ -6,6 +6,7 @@
 %token <bool> BOOL
 %token NOT AND OR
 %token EQUAL NOT_EQUAL
+%token LESS LESS_EQUAL GREATER GREATER_EQUAL
 %token PLUS MINUS STAR SLASH PERCENT
 %token LPAREN RPAREN
 %token EOF
@@ -13,6 +14,7 @@
 %left OR
 %left AND
 %nonassoc EQUAL NOT_EQUAL
+%nonassoc LESS LESS_EQUAL GREATER GREATER_EQUAL
 %left PLUS MINUS
 %left STAR SLASH PERCENT
 %right UNARY
@@ -88,5 +90,9 @@ expr:
   | PERCENT   { Remainder }
   | EQUAL     { Equal }
   | NOT_EQUAL { NotEqual }
+  | LESS          { Less }
+  | LESS_EQUAL    { LessEqual }
+  | GREATER       { Greater }
+  | GREATER_EQUAL { GreaterEqual }
   | AND       { And }
   | OR        { Or }
