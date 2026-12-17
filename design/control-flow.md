@@ -66,6 +66,13 @@ false and 42            // Error: expected Bool, found Int
 true or "Hi"            // Error: expected Bool, found String
 ```
 
+The corresponding [Boolean functions](functions.md#negation-and-boolean-functions) take ordinary arguments. The same division that `and` or `or` skips above causes a panic here:
+
+```solas
+both(false, 10 / 0 > 5)  // Runtime panic: integer division by zero
+either(true, 10 / 0 > 5) // Runtime panic: integer division by zero
+```
+
 ## Loops
 
 ```solas

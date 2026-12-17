@@ -31,38 +31,45 @@ let check_float_literal (literal : string) (span : Source.source_span) :
       Diagnostic.error span
         "Invalid float, or floating-point literal out of range"
 
-(** Checks whether a native function can be called with the supplied arguments,
-    which must have already been type-checked.
-
-    For example, given the expression [10 + 20], we look for a native function
-    named "add" that accepts two integers.
-
-    Returns a typed call expression if a matching function is found, or a
-    diagnostic otherwise.
-
-    [call_span] identifies the operator or function name, while [span] covers
-    the entire expression. *)
-let check_native_call (name : string) (arguments : Typed_ast.expression list)
-    (call_span : Source.source_span) (span : Source.source_span) :
+(** Selects a primitive operation by the types of its checked operands.
+    If none matches, reports the operator and operand types at [operation_span].
+    [expression_span] covers the entire expression. *)
+let check_primitive_operation (operator_text : string)
+    (operations : Primitive_operations.primitive_operation list)
+    (operands : Typed_ast.expression list)
+    ~(operation_span : Source.source_span)
+    ~(expression_span : Source.source_span) :
     (Typed_ast.expression, Diagnostic.diagnostic) result =
-  let argument_types : Types.solas_type list =
+  let operand_types : Types.solas_type list =
     List.map
-      (fun (argument : Typed_ast.expression) -> argument.solas_type)
-      arguments
+      (fun (operand : Typed_ast.expression) -> operand.solas_type)
+      operands
   in
-  match Builtins.resolve_native_function name argument_types with
-  | Some function_definition ->
+  match Primitive_operations.resolve operations operand_types with
+  | Some operation ->
       Ok
         {
-          Typed_ast.kind = Call { function_definition; arguments; call_span };
-          solas_type = function_definition.signature.return_type;
-          span;
+          Typed_ast.kind = Primitive { operation; operands; operation_span };
+          solas_type = operation.signature.result_type;
+          span = expression_span;
         }
   | None ->
-      let type_names : string list = List.map Types.to_string argument_types in
-      Diagnostic.error call_span
-        (Printf.sprintf "No matching native function '%s(%s)'" name
+      let type_names : string list = List.map Types.to_string operand_types in
+      Diagnostic.error operation_span
+        (Printf.sprintf "Operator '%s' is not defined for (%s)" operator_text
            (String.concat ", " type_names))
+
+(** Verifies that a checked expression has the expected type.
+    Reports a mismatch at the expression's source location. *)
+let require_type (expected_type : Types.solas_type)
+    (expression : Typed_ast.expression) :
+    (unit, Diagnostic.diagnostic) result =
+  if expression.solas_type = expected_type then Ok ()
+  else
+    Diagnostic.error expression.span
+      (Printf.sprintf "Expected %s, found %s"
+         (Types.to_string expected_type)
+         (Types.to_string expression.solas_type))
 
 (** Checks an expression and returns its typed representation. Each kind of
     expression is handled by its own checking function. *)
@@ -71,6 +78,13 @@ let rec check (expression : Ast.expression) :
   match expression.kind with
   | Ast.Int digits -> check_integer_literal digits expression.span
   | Ast.Float literal -> check_float_literal literal expression.span
+  | Ast.Bool value ->
+      Ok
+        {
+          Typed_ast.kind = Literal (Value.Bool value);
+          solas_type = Types.Bool;
+          span = expression.span;
+        }
   | Ast.Unary { operator; operator_span; operand } ->
       check_unary operator operator_span operand expression.span
   | Ast.Binary { operator; operator_span; left; right } ->
@@ -78,41 +92,78 @@ let rec check (expression : Ast.expression) :
 
 (** Checks a unary expression.
 
-    When negating an integer literal, include the negative sign before
-    converting it to an integer. This allows the smallest signed 64-bit integer
-    to be represented correctly.
-
-    For other expressions, resolve the corresponding native function. For
-    example, [-(10 + 20)] becomes [negate(add(10, 20))]. *)
+    Convert negative numeric literals with their sign. This lets us represent
+    the smallest signed 64-bit integer and preserves negative floating-point
+    zero. *)
 and check_unary (operator : Ast.unary_operator)
     (operator_span : Source.source_span) (operand : Ast.expression)
     (span : Source.source_span) :
     (Typed_ast.expression, Diagnostic.diagnostic) result =
   match (operator, operand.kind) with
   | Ast.Negate, Ast.Int digits -> check_integer_literal ("-" ^ digits) span
-  | Ast.Negate, _ ->
+  | Ast.Negate, Ast.Float literal -> check_float_literal ("-" ^ literal) span
+  | _ ->
       let* (checked_operand : Typed_ast.expression) = check operand in
-      check_native_call "negate" [ checked_operand ] operator_span span
+      check_primitive_operation
+        (Ast.unary_operator_to_string operator)
+        (Primitive_operations.unary_operations operator)
+        [ checked_operand ] ~operation_span:operator_span ~expression_span:span
 
-(** Checks both operands of a binary expression and resolves the corresponding
-    native function.
-
-    For example, [10 + 20] becomes [add(10, 20)]. The operand types determine
-    which overload is selected. *)
+(** Checks both operands before selecting a primitive operation or building
+    a conditional expression. *)
 and check_binary (operator : Ast.binary_operator)
     (operator_span : Source.source_span) (left : Ast.expression)
     (right : Ast.expression) (span : Source.source_span) :
     (Typed_ast.expression, Diagnostic.diagnostic) result =
   let* (checked_left : Typed_ast.expression) = check left in
   let* (checked_right : Typed_ast.expression) = check right in
-  let function_name : string =
-    match operator with
-    | Ast.Add -> "add"
-    | Ast.Subtract -> "subtract"
-    | Ast.Multiply -> "multiply"
-    | Ast.Divide -> "divide"
-    | Ast.Remainder -> "remainder"
-  in
-  check_native_call function_name
-    [ checked_left; checked_right ]
-    operator_span span
+  match operator with
+  | Ast.Add
+  | Ast.Subtract
+  | Ast.Multiply
+  | Ast.Divide
+  | Ast.Remainder
+  | Ast.Equal ->
+      check_primitive_operation
+        (Ast.binary_operator_to_string operator)
+        (Primitive_operations.binary_operations operator)
+        [ checked_left; checked_right ]
+        ~operation_span:operator_span ~expression_span:span
+  | Ast.NotEqual ->
+      let* (equality_result : Typed_ast.expression) =
+        check_primitive_operation
+          (Ast.binary_operator_to_string operator)
+          (Primitive_operations.binary_operations Ast.Equal)
+          [ checked_left; checked_right ]
+          ~operation_span:operator_span ~expression_span:span
+      in
+      check_primitive_operation "not"
+        (Primitive_operations.unary_operations Ast.Not)
+        [ equality_result ] ~operation_span:operator_span ~expression_span:span
+  | Ast.And | Ast.Or ->
+      let* () = require_type Types.Bool checked_left in
+      let* () = require_type Types.Bool checked_right in
+      (* [and] and [or] are syntactic sugar for [if] expressions:
+         [a and b] means [if a then b else false].
+         [a or b] means [if a then true else b]. *)
+      let is_or : bool = operator = Ast.Or in
+      let literal : Typed_ast.expression =
+        {
+          kind = Literal (Value.Bool is_or);
+          solas_type = Types.Bool;
+          span = operator_span;
+        }
+      in
+      let then_branch : Typed_ast.expression =
+        if is_or then literal else checked_right
+      in
+      let else_branch : Typed_ast.expression =
+        if is_or then checked_right else literal
+      in
+      Ok
+        {
+          Typed_ast.kind =
+            Conditional { condition = checked_left; then_branch; else_branch };
+          solas_type = Types.Bool;
+          span;
+        }

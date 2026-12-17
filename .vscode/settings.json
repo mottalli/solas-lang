@@ -2,5 +2,13 @@
     "ocaml.sandbox": {
         "kind": "opam",
         "switch": "${workspaceFolder:solas-lang}"
-    }
+    },
+    "[ocaml]": {
+        "editor.defaultFormatter": "ocamllabs.ocaml-platform",
+        "editor.formatOnSave": true
+    },
+    "[ocaml.interface]": {
+        "editor.defaultFormatter": "ocamllabs.ocaml-platform",
+        "editor.formatOnSave": true
+    },
 }

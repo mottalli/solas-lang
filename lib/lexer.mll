@@ -21,6 +21,13 @@ let float_literal =
 rule token = parse
   | whitespace+  { token lexbuf }
   | '\n'         { Lexing.new_line lexbuf; token lexbuf }
+  | "true"       { BOOL true }
+  | "false"      { BOOL false }
+  | "not"        { NOT }
+  | "and"        { AND }
+  | "or"         { OR }
+  | "=="         { EQUAL }
+  | "!="         { NOT_EQUAL }
   | float_literal as literal { FLOAT literal }
   | integer_literal as literal { INT literal }
   | '+'          { PLUS }

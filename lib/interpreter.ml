@@ -4,27 +4,41 @@ let ( let* ) = Result.bind
 
 (** Evaluates a type-checked expression and returns its runtime value.
 
-    Literals already contain their final values. Function calls require
-    evaluating their arguments before invoking the resolved function.
+    Primitive operations evaluate their operands before execution.
+    Conditional expressions evaluate only the selected branch.
 
-    If a function panics, the diagnostic points to the call site. *)
+    If an operation panics, the diagnostic points to its source location. *)
 let rec eval (expression : Typed_ast.expression) :
     (Value.value, Diagnostic.diagnostic) result =
   match expression.kind with
   | Literal value -> Ok value
-  | Call { function_definition; arguments; call_span } -> (
-      let* (values : Value.value list) = eval_arguments arguments in
-      match function_definition.implementation values with
+  | Primitive { operation; operands; operation_span } -> (
+      let* (values : Value.value list) = eval_operands operands in
+      match operation.invoke values with
       | Ok value -> Ok value
-      | Error panic -> Diagnostic.error call_span panic.message)
+      | Error panic -> Diagnostic.error operation_span panic.message)
+  | Conditional { condition; then_branch; else_branch } ->
+      let* (value : bool) = eval_boolean condition in
+      if value then eval then_branch else eval else_branch
 
-(** Evaluates function arguments from left to right. Stops immediately if
-    evaluating an argument produces an error. *)
-and eval_arguments (arguments : Typed_ast.expression list) :
+(** Evaluates operands from left to right. Stops immediately if
+    evaluating an operand produces an error. *)
+and eval_operands (operands : Typed_ast.expression list) :
     (Value.value list, Diagnostic.diagnostic) result =
-  match arguments with
+  match operands with
   | [] -> Ok []
   | first :: rest ->
       let* (value : Value.value) = eval first in
-      let* (values : Value.value list) = eval_arguments rest in
+      let* (values : Value.value list) = eval_operands rest in
       Ok (value :: values)
+
+(** Evaluates an expression that the type checker has already verified to be
+    Boolean.
+
+    Receiving any other type indicates an internal interpreter bug. *)
+and eval_boolean (expression : Typed_ast.expression) :
+    (bool, Diagnostic.diagnostic) result =
+  let* (value : Value.value) = eval expression in
+  match value with
+  | Value.Bool boolean -> Ok boolean
+  | _ -> invalid_arg "Expected a Boolean expression"

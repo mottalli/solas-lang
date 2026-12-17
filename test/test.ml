@@ -63,6 +63,16 @@ let test_minus_token () =
     [ "INT(10)"; "MINUS"; "INT(3)"; "EOF" ]
     (tokenize "10 - 3")
 
+(** Check Boolean keywords and the two-character comparison tokens. *)
+let test_boolean_tokens () =
+  Alcotest.(check (list string))
+    "Boolean tokens"
+    [
+      "NOT"; "BOOL(true)"; "AND"; "INT(1)"; "EQUAL"; "INT(2)"; "OR";
+      "BOOL(false)"; "NOT_EQUAL"; "BOOL(true)"; "EOF";
+    ]
+    (tokenize "not true and 1==2 or false!=true")
+
 let test_whitespace () =
   Alcotest.(check (list string))
     "whitespace"
@@ -102,6 +112,31 @@ let test_subtraction_associativity () =
 let test_negation_precedence () =
   Alcotest.(check string) "negation before multiplication" "((-10) * 3)"
     (Ast.to_string (parse "-10 * 3"))
+
+(** Both groupings of [not true == false] produce true, so inspect the tree. *)
+let test_boolean_precedence () =
+  List.iter
+    (fun (source, expected) ->
+      Alcotest.(check string) source expected (Ast.to_string (parse source)))
+    [
+      ("not true == false", "((not true) == false)");
+      ("not (true == false)", "(not (true == false))");
+      ("true or false and 1 + 2 != 3", "(true or (false and ((1 + 2) != 3)))");
+      ("true and false and true", "((true and false) and true)");
+      ("false or true or false", "((false or true) or false)");
+    ]
+
+(** Reject chains during parsing, even when each operand is Boolean. *)
+let test_chained_equality () =
+  List.iter
+    (fun source ->
+      Alcotest.check_raises source Parser.Error (fun () -> ignore (parse source)))
+    [
+      "true == false == true";
+      "true == false != true";
+      "true != false == true";
+      "true != false != true";
+    ]
 
 let test_missing_operand () =
   Alcotest.check_raises "missing operand" Parser.Error (fun () ->
@@ -151,6 +186,22 @@ let test_multiline_span () =
       Alcotest.(check int) "line" 2 position.pos_lnum;
       Alcotest.(check int) "column" 3 (position.pos_cnum - position.pos_bol + 1)
   | _ -> Alcotest.fail "Expected a binary expression"
+
+(** Point to the original operator or invalid operand, even after lowering. *)
+let test_boolean_diagnostic_spans () =
+  List.iter
+    (fun (source, expected) ->
+      match Type_checker.check (parse source) with
+      | Error diagnostic -> check_span source expected diagnostic.span
+      | Ok _ -> Alcotest.failf "Expected a static error for %s" source)
+    [ ("not 42", (0, 3)); ("1 != true", (2, 4)); ("false and 42", (10, 12)) ];
+  let source = "true and (1 / 0 == 0)" in
+  match Type_checker.check (parse source) with
+  | Error diagnostic -> Alcotest.fail diagnostic.message
+  | Ok expression -> (
+      match Interpreter.eval expression with
+      | Error diagnostic -> check_span "division operator" (12, 13) diagnostic.span
+      | Ok _ -> Alcotest.fail "Expected division by zero")
 
 (* Interpreter tests *)
 
@@ -268,6 +319,7 @@ let float_tests =
   [
     float_case "3.14" 3.14;
     float_case "-3.14" (-3.14);
+    float_case "-(1.0 + 2.5)" (-3.5);
     float_case "1e3" 1000.0;
     float_case "1.5e-3" 0.0015;
     float_case "2.5E+10" 25000000000.0;
@@ -282,13 +334,98 @@ let float_tests =
     float_case "1e308 * 1e308" Float.infinity;
     static_error_case "1e9999"
       "Invalid float, or floating-point literal out of range";
-    static_error_case "1 + 2.5" "No matching native function 'add(Int, Float)'";
-    static_error_case "1.0 + 2" "No matching native function 'add(Float, Int)'";
+    static_error_case "1 + 2.5" "Operator '+' is not defined for (Int, Float)";
+    static_error_case "1.0 + 2" "Operator '+' is not defined for (Float, Int)";
     static_error_case "7.0 % 3.0"
-      "No matching native function 'remainder(Float, Float)'";
+      "Operator '%' is not defined for (Float, Float)";
     invalid_decimal_case ".5";
     invalid_decimal_case "5.";
   ]
+
+(* Boolean and equality tests *)
+
+(** Check both the static type and the Boolean result of an expression. *)
+let boolean_case source expected =
+  Alcotest.test_case source `Quick (fun () ->
+      match Type_checker.check (parse source) with
+      | Error diagnostic -> Alcotest.fail diagnostic.message
+      | Ok expression -> (
+          Alcotest.(check string) "static type" "Bool"
+            (Types.to_string expression.solas_type);
+          match Interpreter.eval expression with
+          | Ok (Value.Bool actual) -> Alcotest.(check bool) source expected actual
+          | Ok value ->
+              Alcotest.failf "Expected Bool, got %s"
+                (Types.to_string (Value.type_of value))
+          | Error diagnostic -> Alcotest.fail diagnostic.message))
+
+let boolean_tests =
+  [
+    boolean_case "true" true;
+    boolean_case "false" false;
+    boolean_case "not true" false;
+    boolean_case "not false" true;
+    boolean_case "not not true" true;
+    boolean_case "true and true" true;
+    boolean_case "true and false" false;
+    boolean_case "false and true" false;
+    boolean_case "false and false" false;
+    boolean_case "true or true" true;
+    boolean_case "true or false" true;
+    boolean_case "false or true" true;
+    boolean_case "false or false" false;
+    boolean_case "true or false and false" true;
+    boolean_case "(true or false) and false" false;
+    static_error_case "-true" "Operator '-' is not defined for (Bool)";
+    static_error_case "not 42" "Operator 'not' is not defined for (Int)";
+    static_error_case "1 and true" "Expected Bool, found Int";
+    static_error_case "1.0 or false" "Expected Bool, found Float";
+    static_error_case "true and 1" "Expected Bool, found Int";
+  ]
+
+let equality_tests =
+  [
+    boolean_case "1 + 2 == 3" true;
+    boolean_case "-1 == 1" false;
+    boolean_case "1 != 2" true;
+    boolean_case "2 != 2" false;
+    boolean_case "true == true" true;
+    boolean_case "true == false" false;
+    boolean_case "true != false" true;
+    boolean_case "false != false" false;
+    boolean_case "not true == false" true;
+    boolean_case "not (true == false)" true;
+    boolean_case "(1 == 2) != true" true;
+    boolean_case "1.5 != 2.5" true;
+    boolean_case "0.0 == -0.0" true;
+    boolean_case "0.0 != -0.0" false;
+    boolean_case "(0.0 / 0.0) == (0.0 / 0.0)" false;
+    boolean_case "(0.0 / 0.0) != (0.0 / 0.0)" true;
+    static_error_case "1 == 1.0" "Operator '==' is not defined for (Int, Float)";
+    static_error_case "1 != true" "Operator '!=' is not defined for (Int, Bool)";
+    panic_case "(1 / 0) != (1 % 0)" "Integer division by zero";
+  ]
+
+let short_circuit_tests =
+  [
+    boolean_case "false and (1 / 0 == 0)" false;
+    boolean_case "true or (1 / 0 == 0)" true;
+    panic_case "true and (1 / 0 == 0)" "Integer division by zero";
+    panic_case "false or (1 / 0 == 0)" "Integer division by zero";
+    panic_case "(1 / 0 == 0) and false" "Integer division by zero";
+    panic_case "(1 / 0 == 0) or true" "Integer division by zero";
+    static_error_case "false and 42" "Expected Bool, found Int";
+    static_error_case "true or 1.0" "Expected Bool, found Float";
+    static_error_case "false and (1 + true)"
+      "Operator '+' is not defined for (Int, Bool)";
+  ]
+
+(** Duplicate signatures must not silently select the first implementation. *)
+let test_ambiguous_primitive () =
+  let open Primitive_operations in
+  Alcotest.check_raises "ambiguous primitive"
+    (Failure "Internal error: multiple primitive operations match (Int, Int)")
+    (fun () -> ignore (resolve [ add_int; subtract_int ] [ Types.Int; Types.Int ]))
 
 (* Test runner *)
 
@@ -299,12 +436,15 @@ let () =
         [
           Alcotest.test_case "Tokens" `Quick test_tokens;
           Alcotest.test_case "Minus token" `Quick test_minus_token;
+          Alcotest.test_case "Boolean tokens" `Quick test_boolean_tokens;
           Alcotest.test_case "Whitespace" `Quick test_whitespace;
           Alcotest.test_case "Invalid character" `Quick test_invalid_character;
         ] );
       ( "Parser",
         [
           Alcotest.test_case "Precedence" `Quick test_precedence;
+          Alcotest.test_case "Boolean precedence" `Quick test_boolean_precedence;
+          Alcotest.test_case "Chained equality" `Quick test_chained_equality;
           Alcotest.test_case "Negation precedence" `Quick test_negation_precedence;
           Alcotest.test_case "Parentheses" `Quick test_parentheses;
           Alcotest.test_case "Associativity" `Quick test_associativity;
@@ -323,6 +463,8 @@ let () =
           Alcotest.test_case "Negation" `Quick test_negation_span;
           Alcotest.test_case "Parentheses" `Quick test_parentheses_span;
           Alcotest.test_case "Multiline" `Quick test_multiline_span;
+          Alcotest.test_case "Boolean diagnostics" `Quick
+            test_boolean_diagnostic_spans;
         ] );
       ( "Interpreter",
         [
@@ -331,6 +473,7 @@ let () =
           Alcotest.test_case "Subtraction" `Quick test_subtraction;
           Alcotest.test_case "Multiplication" `Quick test_multiplication;
           Alcotest.test_case "Nested expression" `Quick test_nested;
+          Alcotest.test_case "Ambiguous primitive" `Quick test_ambiguous_primitive;
         ] );
       ( "Unary negation",
         [
@@ -342,6 +485,9 @@ let () =
         ] );
       ("Division and remainder", division_and_remainder_tests);
       ("Floating point", float_tests);
+      ("Boolean", boolean_tests);
+      ("Equality", equality_tests);
+      ("Short-circuiting", short_circuit_tests);
       ( "Integer boundaries",
         [
           Alcotest.test_case "Maximum integer" `Quick test_max_integer;

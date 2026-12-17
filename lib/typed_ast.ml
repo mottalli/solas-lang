@@ -6,8 +6,13 @@ type expression = {
 
 and expression_kind =
   | Literal of Value.value
-  | Call of {
-      function_definition : Native.native_function;
-      arguments : expression list;
-      call_span : Source.source_span;
+  | Primitive of {
+      operation : Primitive_operations.primitive_operation;
+      operands : expression list;
+      operation_span : Source.source_span;
+    }
+  | Conditional of {
+      condition : expression;
+      then_branch : expression;
+      else_branch : expression;
     }

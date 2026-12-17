@@ -3,16 +3,23 @@
 %}
 
 %token <string> INT FLOAT
+%token <bool> BOOL
+%token NOT AND OR
+%token EQUAL NOT_EQUAL
 %token PLUS MINUS STAR SLASH PERCENT
 %token LPAREN RPAREN
 %token EOF
 
+%left OR
+%left AND
+%nonassoc EQUAL NOT_EQUAL
 %left PLUS MINUS
 %left STAR SLASH PERCENT
-%right UMINUS
+%right UNARY
 
 %start <Ast.expression> program
 %type <Ast.expression> expr
+%type <Ast.unary_operator> unary_operator
 %type <Ast.binary_operator> binary_operator
 
 %%
@@ -33,12 +40,18 @@ expr:
         span = Source.make_span $startpos $endpos;
       }
     }
-  | _operator = MINUS operand = expr %prec UMINUS {
+  | value = BOOL {
+      {
+        kind = Bool value;
+        span = Source.make_span $startpos $endpos;
+      }
+    }
+  | operator = unary_operator operand = expr %prec UNARY {
       {
         kind = Unary {
-          operator = Negate;
+          operator;
           operator_span = Source.make_span
-            $startpos(_operator) $endpos(_operator);
+            $startpos(operator) $endpos(operator);
           operand;
         };
         span = Source.make_span $startpos $endpos;
@@ -63,9 +76,17 @@ expr:
       }
     }
 
+%inline unary_operator:
+  | MINUS { Negate }
+  | NOT   { Not }
+
 %inline binary_operator:
-  | PLUS  { Add }
-  | MINUS { Subtract }
-  | STAR  { Multiply }
-  | SLASH { Divide }
-  | PERCENT { Remainder }
+  | PLUS      { Add }
+  | MINUS     { Subtract }
+  | STAR      { Multiply }
+  | SLASH     { Divide }
+  | PERCENT   { Remainder }
+  | EQUAL     { Equal }
+  | NOT_EQUAL { NotEqual }
+  | AND       { And }
+  | OR        { Or }

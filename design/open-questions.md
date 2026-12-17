@@ -105,7 +105,7 @@ Is `e` an error instance or `Type<DivisionByZero>`? Is `fail` special here? How 
 
 - **T1. Assignment and mutation.** After `let b = a`, does a field update through `b` affect `a`? Which fields and collections permit mutation through a `let` binding?
 - **T2. Capture.** Does a closure capture a `var` by value or share its binding? A bound reference evaluates its receiver once. Does it retain a copy or a reference?
-- **T3. Built-in operations.** Do new types get equality, hashing, ordering, formatting or copying automatically? Which operators besides `+` can traits supply? Which operations can a wrapper reuse from its underlying type?
+- **T3. Built-in operations.** Do new types get [equality](types.md#equality-and-inequality), hashing, ordering, formatting or copying automatically? Which operators besides `+`, `==` and `!=` can traits enable? Which operations can a wrapper reuse from its underlying type?
 - **T4. Constructor access.** Given `let t = User`, can `t(name:, age:)` construct a `User`? Can a module hide a constructor or `.0` to protect a validated type?
 - **T5. Tuple identity.** Does field order affect anonymous named tuple compatibility? If `type alias Pair = (Int, Int)`, does `type P = Pair` expose two fields or wrap one tuple?
 - **T6. Maps.** Which non-string literals qualify as keys? Are interpolated strings literal keys? What equality and hashing rules apply to keys supplied through indexing?
@@ -122,6 +122,7 @@ Is `e` an error instance or `Type<DivisionByZero>`? Is `fail` special here? How 
 - **F3. Lambda signatures.** When are parentheses around parameters required? How does a lambda declare a fallible `Unit` result? When can the compiler infer failure from `fail` or `!`?
 - **F4. Overload selection.** If a generic function and a concrete overload both match, does one win? How do imports, type receivers and implicit conversions affect selection?
 - **F5. Defaults and trailing lambdas.** Can ordinary functions declare default arguments? If so, which parameters can a caller omit before a trailing lambda?
+- **F6. Native bindings.** How does a [native function declaration](functions.md#native-functions-and-operators) identify its interpreter implementation? May application code declare bindings, or only privileged libraries?
 
 ## Control flow and grammar
 

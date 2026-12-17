@@ -1,11 +1,22 @@
-type unary_operator = Negate
-type binary_operator = Add | Subtract | Multiply | Divide | Remainder
+type unary_operator = Negate | Not
+
+type binary_operator =
+  | Add
+  | Subtract
+  | Multiply
+  | Divide
+  | Remainder
+  | Equal
+  | NotEqual
+  | And
+  | Or
 
 type expression = { kind : expression_kind; span : Source.source_span }
 
 and expression_kind =
   | Int of string
   | Float of string
+  | Bool of bool
   | Unary of {
       operator : unary_operator;
       operator_span : Source.source_span;
@@ -19,7 +30,9 @@ and expression_kind =
     }
 
 let unary_operator_to_string (operator : unary_operator) : string =
-  match operator with Negate -> "-"
+  match operator with
+  | Negate -> "-"
+  | Not -> "not"
 
 let binary_operator_to_string (operator : binary_operator) : string =
   match operator with
@@ -28,14 +41,22 @@ let binary_operator_to_string (operator : binary_operator) : string =
   | Multiply -> "*"
   | Divide -> "/"
   | Remainder -> "%"
+  | Equal -> "=="
+  | NotEqual -> "!="
+  | And -> "and"
+  | Or -> "or"
 
 let rec to_string (expression : expression) : string =
   match expression.kind with
   | Int literal | Float literal -> literal
+  | Bool value -> string_of_bool value
   | Unary unary ->
-      Printf.sprintf "(%s%s)"
+      let separator : string =
+        match unary.operator with Negate -> "" | Not -> " "
+      in
+      Printf.sprintf "(%s%s%s)"
         (unary_operator_to_string unary.operator)
-        (to_string unary.operand)
+        separator (to_string unary.operand)
   | Binary binary ->
       Printf.sprintf "(%s %s %s)" (to_string binary.left)
         (binary_operator_to_string binary.operator)

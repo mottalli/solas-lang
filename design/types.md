@@ -44,9 +44,33 @@ println("{{hello}}")  // Prints {hello}
 "Age: " + 42       // Error: expected String, found Int
 ```
 
-## String equality
+## Equality and inequality
 
-`==` and `!=` compare two `String` values and return `Bool`.
+```solas
+a != b    // Equivalent to not (a == b)
+```
+
+Primitive equality is an [elemental operation](functions.md#native-functions-and-operators). It does not depend on a library function. For user-defined types, the [`Equal` trait](traits.md#explicit-conformance) requires one function:
+
+```solas
+trait Equal {
+    fn equal(left: Self, right: Self) -> Bool
+}
+```
+
+Implementing `Equal` enables both operators. `!=` evaluates each operand once, performs one equality comparison and negates its result. For a user-defined type this calls `equal` once. There is no separate `notEqual` requirement or way to override `!=` independently.
+
+`Int`, `Float`, `Bool` and `String` support equality between values of the same type. Floating-point equality follows IEEE 754: NaN compares unequal to every value, including itself, and the two signed zeros compare equal.
+
+```solas
+true != false               // true
+1 == 1.0                    // Error: cannot compare Int and Float
+0.0 == -0.0                 // true
+(0.0 / 0.0) == (0.0 / 0.0)  // false
+(0.0 / 0.0) != (0.0 / 0.0)  // true
+```
+
+### String equality
 
 **Deferred until M10:** String ordering with `<`, `<=`, `>` and `>=`.
 
