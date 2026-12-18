@@ -9,8 +9,11 @@
 %token LESS LESS_EQUAL GREATER GREATER_EQUAL
 %token PLUS MINUS STAR SLASH PERCENT
 %token LPAREN RPAREN
+%token LBRACE RBRACE
+%token SEMICOLON
 %token EOF
 
+%nonassoc SEMICOLON
 %left OR
 %left AND
 %nonassoc EQUAL NOT_EQUAL
@@ -18,16 +21,51 @@
 %left PLUS MINUS
 %left STAR SLASH PERCENT
 %right UNARY
+%nonassoc BLOCK_EXPRESSION
 
 %start <Ast.expression> program
 %type <Ast.expression> expr
 %type <Ast.unary_operator> unary_operator
 %type <Ast.binary_operator> binary_operator
+%type <Ast.statement> statement
+%type <Ast.expression> block
+%type <Ast.statement list * Ast.expression option> block_contents nonempty_contents
 
 %%
 
 program:
-  | expression = expr EOF { expression }
+  | contents = block_contents EOF {
+      match contents with
+      | [], Some expression -> expression
+      | statements, result ->
+          {
+            kind = Block { statements; result };
+            span = Source.make_span $startpos $endpos(contents);
+          }
+    }
+
+block_contents:
+  | /* empty */ { ([], None) }
+  | contents = nonempty_contents { contents }
+
+/* A bare block is a statement only when more input follows in this
+   sequence. Otherwise it supplies the result, as in `{ { 42 } }`. */
+nonempty_contents:
+  | expression = expr { ([], Some expression) }
+  | first = statement rest = block_contents {
+      let statements, result = rest in
+      (first :: statements, result)
+    }
+  | first = block rest = nonempty_contents {
+      let statements, result = rest in
+      (Expression first :: statements, result)
+    }
+
+statement:
+  | SEMICOLON { Empty }
+  | expression = expr SEMICOLON {
+      Expression expression
+    }
 
 expr:
   | number = INT {
@@ -71,9 +109,28 @@ expr:
         span = Source.make_span $startpos $endpos;
       }
     }
+  | LPAREN RPAREN {
+      {
+        kind = Unit;
+        span = Source.make_span $startpos $endpos;
+      }
+    }
   | LPAREN expression = expr RPAREN {
       {
         expression with
+        span = Source.make_span $startpos $endpos;
+      }
+    }
+  /* Prefer reducing a block to an expression over starting a new
+     statement with `-` or `;`. Thus `{ 10 } -2` is subtraction, and
+     `{ 10 }; -2` has an explicit terminator followed by negation. */
+  | value = block %prec BLOCK_EXPRESSION { value }
+
+block:
+  | LBRACE contents = block_contents RBRACE {
+      let statements, result = contents in
+      {
+        kind = Block { statements; result };
         span = Source.make_span $startpos $endpos;
       }
     }

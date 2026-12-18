@@ -18,6 +18,9 @@ type token =
   | PERCENT
   | LPAREN
   | RPAREN
+  | LBRACE
+  | RBRACE
+  | SEMICOLON
   | EOF
 
 let to_string (token : token) : string =
@@ -41,4 +44,7 @@ let to_string (token : token) : string =
   | PERCENT -> "PERCENT"
   | LPAREN -> "LPAREN"
   | RPAREN -> "RPAREN"
+  | LBRACE -> "LBRACE"
+  | RBRACE -> "RBRACE"
+  | SEMICOLON -> "SEMICOLON"
   | EOF -> "EOF"

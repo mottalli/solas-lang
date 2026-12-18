@@ -41,6 +41,9 @@ rule token = parse
   | '%'          { PERCENT }
   | '('          { LPAREN }
   | ')'          { RPAREN }
+  | '{'          { LBRACE }
+  | '}'          { RBRACE }
+  | ';'          { SEMICOLON }
   | eof          { EOF }
   | _ as character {
       let message : string = Printf.sprintf "Unexpected character: %c" character in

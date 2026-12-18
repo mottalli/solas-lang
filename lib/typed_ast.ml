@@ -16,3 +16,6 @@ and expression_kind =
       then_branch : expression;
       else_branch : expression;
     }
+  | Block of { statements : statement list; result : expression }
+
+and statement = Expression of expression

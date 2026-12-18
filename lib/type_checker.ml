@@ -31,8 +31,8 @@ let check_float_literal (literal : string) (span : Source.source_span) :
       Diagnostic.error span
         "Invalid float, or floating-point literal out of range"
 
-(** Selects a primitive operation by the types of its checked operands.
-    If none matches, reports the operator and operand types at [operation_span].
+(** Selects a primitive operation by the types of its checked operands. If none
+    matches, reports the operator and operand types at [operation_span].
     [expression_span] covers the entire expression. *)
 let check_primitive_operation (operator_text : string)
     (operations : Primitive_operations.primitive_operation list)
@@ -59,17 +59,20 @@ let check_primitive_operation (operator_text : string)
         (Printf.sprintf "Operator '%s' is not defined for (%s)" operator_text
            (String.concat ", " type_names))
 
-(** Verifies that a checked expression has the expected type.
-    Reports a mismatch at the expression's source location. *)
+(** Verifies that a checked expression has the expected type. Reports a mismatch
+    at the expression's source location. *)
 let require_type (expected_type : Types.solas_type)
-    (expression : Typed_ast.expression) :
-    (unit, Diagnostic.diagnostic) result =
+    (expression : Typed_ast.expression) : (unit, Diagnostic.diagnostic) result =
   if expression.solas_type = expected_type then Ok ()
   else
     Diagnostic.error expression.span
       (Printf.sprintf "Expected %s, found %s"
          (Types.to_string expected_type)
          (Types.to_string expression.solas_type))
+
+(** Builds the typed literal for an explicit or implicit Unit value. *)
+let unit_literal (span : Source.source_span) : Typed_ast.expression =
+  { kind = Literal Value.Unit; solas_type = Types.Unit; span }
 
 (** Checks an expression and returns its typed representation. Each kind of
     expression is handled by its own checking function. *)
@@ -85,10 +88,36 @@ let rec check (expression : Ast.expression) :
           solas_type = Types.Bool;
           span = expression.span;
         }
+  | Ast.Unit -> Ok (unit_literal expression.span)
+  | Ast.Block { statements; result } ->
+      check_block statements result expression.span
   | Ast.Unary { operator; operator_span; operand } ->
       check_unary operator operator_span operand expression.span
   | Ast.Binary { operator; operator_span; left; right } ->
       check_binary operator operator_span left right expression.span
+
+(** Checks statements in order, omits empty statements and supplies Unit
+    at the end of a block without a final expression. *)
+and check_block (statements : Ast.statement list) (result : Ast.expression option)
+    (span : Source.source_span) :
+    (Typed_ast.expression, Diagnostic.diagnostic) result =
+  let rec check_statements (checked : Typed_ast.statement list)
+      (remaining : Ast.statement list) :
+      (Typed_ast.statement list, Diagnostic.diagnostic) result =
+    match remaining with
+    | [] -> Ok (List.rev checked)
+    | Ast.Empty :: rest -> check_statements checked rest
+    | Ast.Expression expression :: rest ->
+        let* (value : Typed_ast.expression) = check expression in
+        check_statements (Typed_ast.Expression value :: checked) rest
+  in
+  let* (statements : Typed_ast.statement list) = check_statements [] statements in
+  let* (result : Typed_ast.expression) =
+    match result with
+    | Some expression -> check expression
+    | None -> Ok (unit_literal (Source.make_span span.end_position span.end_position))
+  in
+  Ok { Typed_ast.kind = Block { statements; result }; solas_type = result.solas_type; span }
 
 (** Checks a unary expression.
 
@@ -109,8 +138,8 @@ and check_unary (operator : Ast.unary_operator)
         (Primitive_operations.unary_operations operator)
         [ checked_operand ] ~operation_span:operator_span ~expression_span:span
 
-(** Checks both operands before selecting a primitive operation or building
-    a conditional expression. *)
+(** Checks both operands before selecting a primitive operation or building a
+    conditional expression. *)
 and check_binary (operator : Ast.binary_operator)
     (operator_span : Source.source_span) (left : Ast.expression)
     (right : Ast.expression) (span : Source.source_span) :
@@ -118,16 +147,8 @@ and check_binary (operator : Ast.binary_operator)
   let* (checked_left : Typed_ast.expression) = check left in
   let* (checked_right : Typed_ast.expression) = check right in
   match operator with
-  | Ast.Add
-  | Ast.Subtract
-  | Ast.Multiply
-  | Ast.Divide
-  | Ast.Remainder
-  | Ast.Equal
-  | Ast.Less
-  | Ast.LessEqual
-  | Ast.Greater
-  | Ast.GreaterEqual ->
+  | Ast.Add | Ast.Subtract | Ast.Multiply | Ast.Divide | Ast.Remainder
+  | Ast.Equal | Ast.Less | Ast.LessEqual | Ast.Greater | Ast.GreaterEqual ->
       check_primitive_operation
         (Ast.binary_operator_to_string operator)
         (Primitive_operations.binary_operations operator)

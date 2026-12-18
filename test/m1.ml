@@ -3,13 +3,6 @@ open Solas
 open Ast
 open Helpers
 
-(** Checks that the type checker rejects the expression before it runs. *)
-let check_static_error source expected_message =
-  match Type_checker.check (parse source) with
-  | Error diagnostic ->
-      Alcotest.(check string) source expected_message diagnostic.message
-  | Ok _ -> Alcotest.failf "Expected a static error for %s" source
-
 (** Checks that the expression passes type checking but panics when it runs. *)
 let check_runtime_panic source expected_message =
   match Type_checker.check (parse source) with
@@ -207,10 +200,6 @@ let float_case source expected =
           Alcotest.failf "Expected Float, got %s"
             (Types.to_string (Value.type_of value))
       | Error diagnostic -> Alcotest.fail diagnostic.message)
-
-(** Verify that an invalid expression is rejected before evaluation. *)
-let static_error_case source message =
-  Alcotest.test_case source `Quick (fun () -> check_static_error source message)
 
 (** A decimal point needs at least one digit on each side. *)
 let invalid_decimal_case source =

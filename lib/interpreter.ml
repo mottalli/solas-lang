@@ -20,6 +20,18 @@ let rec eval (expression : Typed_ast.expression) :
   | Conditional { condition; then_branch; else_branch } ->
       let* (value : bool) = eval_boolean condition in
       if value then eval then_branch else eval else_branch
+  | Block { statements; result } -> eval_block statements result
+
+(** Discards statement values, stopping at the first panic. Only the final
+    expression supplies the block's value. *)
+and eval_block (statements : Typed_ast.statement list)
+    (result : Typed_ast.expression) :
+    (Value.value, Diagnostic.diagnostic) result =
+  match statements with
+  | [] -> eval result
+  | Expression expression :: rest ->
+      let* _ = eval expression in
+      eval_block rest result
 
 (** Evaluates operands from left to right. Stops immediately if
     evaluating an operand produces an error. *)
