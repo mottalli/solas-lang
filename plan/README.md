@@ -39,7 +39,7 @@ The [design guide](../design/README.md) defines Solas. This plan proposes implem
 
 Each milestone adds one new kind of working program. Keep the example small and test it through parsing, checking and execution. If a dependency changes, move the related example and tests together.
 
-Track deferred implementation work on its destination page. For example, M11 owns escape syntax and M16 owns clearer parser errors. Keep unresolved language rules in the [open questions register](../design/open-questions.md).
+Track scheduled work on its milestone page. Record optional implementation ideas in [Future improvements](future-improvements.md) and unresolved language rules in the [open questions register](../design/open-questions.md).
 
 Question IDs refer to the [open questions register](../design/open-questions.md). For example, question M3 concerns the entry point. The file `M3.md` describes a milestone. Repeated IDs indicate interactions to test again.
 
