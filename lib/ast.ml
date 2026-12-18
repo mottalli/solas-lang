@@ -1,3 +1,10 @@
+(** In [(subtotal)], the identifier spans only [subtotal], while the expression
+    spans both parentheses as well. *)
+type value_identifier = Identifier.value_identifier Source.located
+
+(** The type name and its location, excluding any surrounding syntax. *)
+type type_identifier = Identifier.type_identifier Source.located
+
 type unary_operator = Negate | Not
 
 type binary_operator =
@@ -22,6 +29,7 @@ and expression_kind =
   | Int of string
   | Float of string
   | Bool of bool
+  | Reference of value_identifier
   | Unary of {
       operator : unary_operator;
       operator_span : Source.source_span;
@@ -61,6 +69,7 @@ let rec to_string (expression : expression) : string =
   | Unit -> "()"
   | Int literal | Float literal -> literal
   | Bool value -> string_of_bool value
+  | Reference { value = Identifier.ValueIdentifier name; _ } -> name
   | Unary unary ->
       let separator : string =
         match unary.operator with Negate -> "" | Not -> " "

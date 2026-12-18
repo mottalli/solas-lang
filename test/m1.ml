@@ -20,13 +20,11 @@ let check_span description expected (span : Source.source_span) =
 
 (** Check Boolean keywords and the two-character comparison tokens. *)
 let test_boolean_tokens () =
-  Alcotest.(check (list string))
-    "Boolean tokens"
+  check_tokens "not true and 1==2 or false!=true"
     [
-      "NOT"; "BOOL(true)"; "AND"; "INT(1)"; "EQUAL"; "INT(2)"; "OR";
-      "BOOL(false)"; "NOT_EQUAL"; "BOOL(true)"; "EOF";
+      NOT; BOOL true; AND; INT "1"; EQUAL; INT "2"; OR;
+      BOOL false; NOT_EQUAL; BOOL true; EOF;
     ]
-    (tokenize "not true and 1==2 or false!=true")
 
 (** Check the tree because both ways of grouping this expression give -30. *)
 let test_negation_precedence () =

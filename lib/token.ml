@@ -2,6 +2,10 @@ type token =
   | INT of string
   | FLOAT of string
   | BOOL of bool
+  | VALUE_IDENTIFIER of Identifier.value_identifier
+  | TYPE_IDENTIFIER of Identifier.type_identifier
+  | LET
+  | VAR
   | PLUS
   | MINUS
   | NOT
@@ -28,6 +32,12 @@ let to_string (token : token) : string =
   | INT digits -> Printf.sprintf "INT(%s)" digits
   | FLOAT digits -> Printf.sprintf "FLOAT(%s)" digits
   | BOOL value -> Printf.sprintf "BOOL(%b)" value
+  | VALUE_IDENTIFIER (Identifier.ValueIdentifier name) ->
+      Printf.sprintf "VALUE_IDENTIFIER(%s)" name
+  | TYPE_IDENTIFIER (Identifier.TypeIdentifier name) ->
+      Printf.sprintf "TYPE_IDENTIFIER(%s)" name
+  | LET -> "LET"
+  | VAR -> "VAR"
   | PLUS -> "PLUS"
   | MINUS -> "MINUS"
   | NOT -> "NOT"

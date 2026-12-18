@@ -188,6 +188,168 @@ let block_tests =
     block_syntax_error "{ 1 + }" ((1, 7), (1, 8));
   ]
 
+(** Read past valid prefixes such as [caf] in [café] to catch invalid characters. *)
+let invalid_identifier_case source =
+  Alcotest.test_case source `Quick (fun () ->
+      match tokenize source with
+      | exception Lexer.Error _ -> ()
+      | _ -> Alcotest.failf "Expected a lexer error for %s" source)
+
+let identifier_tests =
+  [
+    Alcotest.test_case "Value identifiers" `Quick (fun () ->
+        check_tokens "x x2 subtotal userId user_id x42"
+          [
+            VALUE_IDENTIFIER (ValueIdentifier "x");
+            VALUE_IDENTIFIER (ValueIdentifier "x2");
+            VALUE_IDENTIFIER (ValueIdentifier "subtotal");
+            VALUE_IDENTIFIER (ValueIdentifier "userId");
+            VALUE_IDENTIFIER (ValueIdentifier "user_id");
+            VALUE_IDENTIFIER (ValueIdentifier "x42");
+            EOF;
+          ]);
+    Alcotest.test_case "Type identifiers" `Quick (fun () ->
+        check_tokens "T Int UserId HTTP2 Type_Name"
+          [
+            TYPE_IDENTIFIER (TypeIdentifier "T");
+            TYPE_IDENTIFIER (TypeIdentifier "Int");
+            TYPE_IDENTIFIER (TypeIdentifier "UserId");
+            TYPE_IDENTIFIER (TypeIdentifier "HTTP2");
+            TYPE_IDENTIFIER (TypeIdentifier "Type_Name");
+            EOF;
+          ]);
+    Alcotest.test_case "Keywords" `Quick (fun () ->
+        check_tokens "let var true false and or not"
+          [ LET; VAR; BOOL true; BOOL false; AND; OR; NOT; EOF ]);
+    Alcotest.test_case "Keyword prefixes" `Quick (fun () ->
+        check_tokens "letter variable variant true_value false2 android orbit nothing"
+          [
+            VALUE_IDENTIFIER (ValueIdentifier "letter");
+            VALUE_IDENTIFIER (ValueIdentifier "variable");
+            VALUE_IDENTIFIER (ValueIdentifier "variant");
+            VALUE_IDENTIFIER (ValueIdentifier "true_value");
+            VALUE_IDENTIFIER (ValueIdentifier "false2");
+            VALUE_IDENTIFIER (ValueIdentifier "android");
+            VALUE_IDENTIFIER (ValueIdentifier "orbit");
+            VALUE_IDENTIFIER (ValueIdentifier "nothing");
+            EOF;
+          ]);
+    Alcotest.test_case "Case sensitivity" `Quick (fun () ->
+        check_tokens "int Int INT"
+          [
+            VALUE_IDENTIFIER (ValueIdentifier "int");
+            TYPE_IDENTIFIER (TypeIdentifier "Int");
+            TYPE_IDENTIFIER (TypeIdentifier "INT");
+            EOF;
+          ]);
+    invalid_identifier_case "_";
+    invalid_identifier_case "_count";
+    invalid_identifier_case "_User";
+    invalid_identifier_case "café";
+    invalid_identifier_case "ação";
+    invalid_identifier_case "π";
+  ]
+
+(** Supply a declaration directly until the parser supports local bindings. *)
+let one : Binding.binding =
+  {
+    id = BindingId 7;
+    identifier = { value = ValueIdentifier "one"; span = (parse "one").span };
+    solas_type = Int;
+    mutability = Immutable;
+  }
+
+(** Check an expression with only [one] in scope. *)
+let check_with_one source =
+  let environment = Lexical_environment.add one Lexical_environment.empty in
+  match Type_checker.check_expression environment (parse source) with
+  | Ok expression -> expression
+  | Error diagnostic -> Alcotest.fail diagnostic.message
+
+(** Parentheses widen the expression span without changing the name's span. *)
+let test_reference_spans () =
+  let expression = parse "((one))" in
+  check_location "expression" ((1, 1), (1, 8)) expression.span;
+  match expression.kind with
+  | Reference identifier ->
+      check_location "identifier" ((1, 3), (1, 6)) identifier.span
+  | _ -> Alcotest.fail "Expected a reference"
+
+(** A fresh check starts empty, even after checking the same name in scope. *)
+let test_unknown_reference () =
+  let source = "1 +\n  ((one))" in
+  ignore (check_with_one source);
+  match Type_checker.check (parse source) with
+  | Ok _ -> Alcotest.fail "Expected an unknown identifier"
+  | Error diagnostic ->
+      Alcotest.(check string) "unknown name" "Unknown identifier 'one'"
+        diagnostic.message;
+      check_location "name only" ((2, 5), (2, 8)) diagnostic.span
+
+(** Both uses resolve to the same declaration but retain their own locations. *)
+let test_repeated_reference () =
+  let expression = check_with_one "one + ((one))" in
+  match expression.kind with
+  | Primitive { operands = [ left; right ]; _ } ->
+      check_location "left use" ((1, 1), (1, 4)) left.span;
+      check_location "right use" ((1, 7), (1, 14)) right.span;
+      List.iter
+        (fun (operand : Typed_ast.expression) ->
+          match operand.kind with
+          | Reference binding ->
+              Alcotest.(check bool) "resolved declaration" true (binding = one)
+          | _ -> Alcotest.fail "Expected a resolved reference")
+        [ left; right ]
+  | _ -> Alcotest.fail "Expected an addition with two operands"
+
+(** References must remain visible through blocks, operands and conditionals. *)
+let test_reference_evaluation () =
+  let expression = check_with_one "{ one; { -one == -1 and one + one == 2 } }" in
+  let environment = Runtime_environment.add one (Value.Int 1L) Runtime_environment.empty in
+  match Interpreter.eval_expression environment expression with
+  | Ok (Value.Bool true) -> ()
+  | Ok _ -> Alcotest.fail "Expected true"
+  | Error diagnostic -> Alcotest.fail diagnostic.message
+
+(** A resolved reference cannot run without storage for its declaration. *)
+let test_missing_runtime_binding () =
+  let expression = check_with_one "one" in
+  Alcotest.check_raises "missing cell"
+    (Failure "Internal error: missing runtime binding 'one' (ID: 7)")
+    (fun () -> ignore (Interpreter.eval expression))
+
+(** A second declaration with the same spelling must not replace the cell
+    used by a reference that was resolved before shadowing. *)
+let test_runtime_binding_identity () =
+  let shadow = { one with id = BindingId 8 } in
+  let environment =
+    Runtime_environment.empty
+    |> Runtime_environment.add one (Value.Int 1L)
+    |> Runtime_environment.add shadow (Value.Int 42L)
+  in
+  match Interpreter.eval_expression environment (check_with_one "one") with
+  | Ok (Value.Int value) -> Alcotest.(check int64) "original binding" 1L value
+  | Ok _ -> Alcotest.fail "Expected an integer"
+  | Error diagnostic -> Alcotest.fail diagnostic.message
+
+let reference_tests =
+  [
+    Alcotest.test_case "Parenthesized name" `Quick test_reference_spans;
+    Alcotest.test_case "Fresh scope and error span" `Quick test_unknown_reference;
+    static_error_case "1 + missing" "Unknown identifier 'missing'";
+    static_error_case "false and missing" "Unknown identifier 'missing'";
+    Alcotest.test_case "Repeated uses" `Quick test_repeated_reference;
+    Alcotest.test_case "Nested evaluation" `Quick test_reference_evaluation;
+    Alcotest.test_case "Missing runtime cell" `Quick test_missing_runtime_binding;
+    Alcotest.test_case "Lookup by ID" `Quick test_runtime_binding_identity;
+  ]
+
 let () =
   Alcotest.run "Solas M2"
-    [ ("Unit", unit_tests); ("Sequences", sequence_tests); ("Blocks", block_tests) ]
+    [
+      ("Unit", unit_tests);
+      ("Sequences", sequence_tests);
+      ("Blocks", block_tests);
+      ("Identifiers", identifier_tests);
+      ("References", reference_tests);
+    ]

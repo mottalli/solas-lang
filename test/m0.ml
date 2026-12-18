@@ -5,22 +5,13 @@ open Helpers
 (* Lexer tests *)
 
 let test_tokens () =
-  Alcotest.(check (list string))
-    "tokens"
-    [ "INT(10)"; "PLUS"; "INT(20)"; "STAR"; "INT(3)"; "EOF" ]
-    (tokenize "10 + 20 * 3")
+  check_tokens "10 + 20 * 3" [ INT "10"; PLUS; INT "20"; STAR; INT "3"; EOF ]
 
 let test_minus_token () =
-  Alcotest.(check (list string))
-    "minus token"
-    [ "INT(10)"; "MINUS"; "INT(3)"; "EOF" ]
-    (tokenize "10 - 3")
+  check_tokens "10 - 3" [ INT "10"; MINUS; INT "3"; EOF ]
 
 let test_whitespace () =
-  Alcotest.(check (list string))
-    "whitespace"
-    [ "INT(10)"; "PLUS"; "INT(20)"; "EOF" ]
-    (tokenize "  10  +\n\t20  ")
+  check_tokens "  10  +\n\t20  " [ INT "10"; PLUS; INT "20"; EOF ]
 
 let test_invalid_character () =
   Alcotest.check_raises "invalid character"

@@ -6,6 +6,7 @@ type expression = {
 
 and expression_kind =
   | Literal of Value.value
+  | Reference of Binding.binding
   | Primitive of {
       operation : Primitive_operations.primitive_operation;
       operands : expression list;

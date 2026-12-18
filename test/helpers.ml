@@ -4,14 +4,25 @@ let parse source =
   let lexbuf = Lexing.from_string source in
   Parser.program Lexer.token lexbuf
 
+(** Compare tokens directly and use their text only to display failures. *)
+let token : Token.token Alcotest.testable =
+  Alcotest.testable
+    (fun formatter value -> Format.pp_print_string formatter (Token.to_string value))
+    ( = )
+
+(** Read the entire input, including the end-of-file token. *)
 let tokenize source =
   let lexbuf = Lexing.from_string source in
   let rec next () =
     match Lexer.token lexbuf with
-    | Token.EOF -> [ "EOF" ]
-    | token -> Token.to_string token :: next ()
+    | Token.EOF -> [ Token.EOF ]
+    | token -> token :: next ()
   in
   next ()
+
+(** Check the token sequence produced for a source snippet. *)
+let check_tokens source expected =
+  Alcotest.(check (list token)) source expected (tokenize source)
 
 (** Parses, type-checks and evaluates a Solas expression.
     Verifies that the result is the expected integer. *)

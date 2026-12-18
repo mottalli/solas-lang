@@ -4,6 +4,9 @@
 
 %token <string> INT FLOAT
 %token <bool> BOOL
+%token <Identifier.value_identifier> VALUE_IDENTIFIER
+%token <Identifier.type_identifier> TYPE_IDENTIFIER
+%token LET VAR
 %token NOT AND OR
 %token EQUAL NOT_EQUAL
 %token LESS LESS_EQUAL GREATER GREATER_EQUAL
@@ -25,6 +28,7 @@
 
 %start <Ast.expression> program
 %type <Ast.expression> expr
+%type <Ast.value_identifier> value_identifier
 %type <Ast.unary_operator> unary_operator
 %type <Ast.binary_operator> binary_operator
 %type <Ast.statement> statement
@@ -67,6 +71,14 @@ statement:
       Expression expression
     }
 
+value_identifier:
+  | value = VALUE_IDENTIFIER {
+      {
+        Source.value = value;
+        span = Source.make_span $startpos $endpos;
+      }
+    }
+
 expr:
   | number = INT {
       {
@@ -84,6 +96,12 @@ expr:
       {
         kind = Bool value;
         span = Source.make_span $startpos $endpos;
+      }
+    }
+  | identifier = value_identifier {
+      {
+        kind = Reference identifier;
+        span = identifier.span;
       }
     }
   | operator = unary_operator operand = expr %prec UNARY {
